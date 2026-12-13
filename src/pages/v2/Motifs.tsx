@@ -1,10 +1,12 @@
 import { useState } from "react";
 
 export function Horn({ tone = "light", className = "" }: { tone?: "light" | "dark"; className?: string }) {
-	return <span className={`kub-horn ${className}`} data-tone={tone} aria-hidden="true">
-		<img src="/images/v2/horn_light.svg" data-tone="light" alt="" decoding="sync" loading="eager" />
-		<img src="/images/v2/horn_dark.svg" data-tone="dark" alt="" decoding="sync" loading="eager" />
-	</span>;
+	return (
+		<span className={`kub-horn ${className}`} data-tone={tone} aria-hidden="true">
+			<img src="/images/v2/horn_light.svg" data-tone="light" alt="" decoding="sync" loading="eager" />
+			<img src="/images/v2/horn_dark.svg" data-tone="dark" alt="" decoding="sync" loading="eager" />
+		</span>
+	);
 }
 
 const riceCakeColors = {
@@ -124,12 +126,10 @@ export function BackgroundEffects() {
 	return (
 		<div className="kub-background-effects" aria-hidden="true">
 			<div className="kub-frost-mist" />
-			<GoblinFlame className="kub-flame-left" />
-			<GoblinFlame className="kub-flame-right" />
 			<FrostCurl />
 			<div className="kub-frost-flowers">
 				{flowerOffsets.map((offset, index) => (
-					<FrostFlower key={index} variant={index % 2 ? "rounded" : "folded"} offset={offset} />
+					<FrostFlower key={index} variant="rounded" offset={offset} />
 				))}
 			</div>
 			<div className="kub-frost-motes">
@@ -145,7 +145,6 @@ export function BackgroundEffects() {
 export function ProfileEffects() {
 	return (
 		<div className="kub-ambient" aria-hidden="true">
-			<GoblinFlame className="kub-flame-profile" />
 			<FrostCurl />
 		</div>
 	);

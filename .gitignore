@@ -34,6 +34,8 @@ AGENTS.md
 /design-preview/
 /design-system/
 /tests/
+CLAUDE.md
+.claude/settings.local.json
 
 # Standalone local BetterDiscord theme
 /discord-theme/

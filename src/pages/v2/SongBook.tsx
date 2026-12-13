@@ -340,11 +340,11 @@ export default function SongBookV2() {
 					{filterPortal && (
 						<Portal container={filterPortal}>
 							<Popover.Positioner className="kub-filter-positioner">
-								<Popover.Content className="kub-filter-popover">
+								<Popover.Content className="kub-popover kub-filter-popover">
 									<header className="kub-filter-header">
 										<Popover.Title>상세 필터</Popover.Title>
 										<Popover.CloseTrigger asChild>
-											<button type="button" aria-label="상세 필터 닫기">
+											<button type="button" className="kub-icon-button" aria-label="상세 필터 닫기">
 												<X size={18} />
 											</button>
 										</Popover.CloseTrigger>
@@ -596,7 +596,7 @@ export default function SongBookV2() {
 								<>
 									<div className="kub-detail-top">
 										<span className="kub-detail-label">고른 노래</span>
-										<button className="kub-close" aria-label="곡 상세 닫기" onClick={closeDetail}>
+										<button className="kub-close kub-icon-button" aria-label="곡 상세 닫기" onClick={closeDetail}>
 											<X />
 										</button>
 									</div>
@@ -620,12 +620,19 @@ export default function SongBookV2() {
 											<span>가사</span>
 											<button
 												type="button"
+												className="kub-tip"
 												onClick={() => window.open(lyricsSearchUrl, "lyrics", "noopener,width=540,height=600")}
 												aria-label="새 창으로 열기"
 											>
 												<AppWindow aria-hidden="true" />
 											</button>
-											<a href={lyricsSearchUrl} target="_blank" rel="noopener noreferrer" aria-label="새 탭으로 열기">
+											<a
+												className="kub-tip"
+												href={lyricsSearchUrl}
+												target="_blank"
+												rel="noopener noreferrer"
+												aria-label="새 탭으로 열기"
+											>
 												<ExternalLink aria-hidden="true" />
 											</a>
 										</div>

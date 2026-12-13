@@ -153,7 +153,7 @@ export function BroadcastDateFilter({
 			{portalContainer && (
 				<Portal container={portalContainer}>
 					<Popover.Positioner className="kub-broadcast-positioner">
-						<Popover.Content className="kub-broadcast-calendar" aria-label="방송일 선택">
+						<Popover.Content className="kub-popover kub-broadcast-calendar" aria-label="방송일 선택">
 							<div className="kub-broadcast-selection" aria-live="polite">
 								<span data-active={!choosingEnd}>
 									시작일<strong>{draft.broadcastFrom || "선택 전"}</strong>

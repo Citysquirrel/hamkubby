@@ -1,0 +1,326 @@
+/* 여러 화면이 함께 쓰는 부품. 화면 전용 CSS보다 먼저 불러온다. 사용법: design-system/design-system.md */
+
+/* 기본 요소 */
+#kub-music-room * {
+	box-sizing: border-box;
+}
+#kub-music-room [hidden] {
+	display: none !important;
+}
+#kub-music-room :is(h1, h2, h3, p) {
+	margin: 0;
+}
+#kub-music-room :is(button, input, select, textarea) {
+	font: inherit;
+	color: inherit;
+}
+#kub-music-room button {
+	border: 0;
+	background: none;
+	padding: 0;
+	cursor: pointer;
+}
+#kub-music-room a {
+	color: inherit;
+	text-decoration: none;
+}
+#kub-music-room svg {
+	width: 17px;
+	height: 17px;
+	flex-shrink: 0;
+}
+#kub-music-room input::placeholder {
+	color: var(--kub-muted);
+}
+#kub-music-room input[type="checkbox"] {
+	accent-color: var(--kub-action);
+}
+#kub-music-room :is(button, a, input, select, textarea):focus-visible {
+	outline: 2px solid var(--kub-focus);
+	outline-offset: 3px;
+}
+
+/* 버튼 */
+#kub-music-room .kub-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	border: var(--kub-border);
+	padding: 10px 13px;
+	min-height: 43px;
+	font-size: var(--kub-text-md);
+	white-space: nowrap;
+	background: var(--kub-bg);
+}
+#kub-music-room .kub-button:hover {
+	background: var(--kub-paper);
+}
+#kub-music-room .kub-button[aria-expanded="true"] {
+	background: var(--kub-selected-bg);
+	border-color: var(--kub-selected-line);
+	color: var(--kub-selected-ink);
+}
+#kub-music-room .kub-button-primary {
+	background: var(--kub-action);
+	border-color: var(--kub-action);
+	color: var(--kub-on-action);
+}
+#kub-music-room .kub-button-primary:hover {
+	background: var(--kub-action-hover);
+}
+
+/* 주요 버튼과 입력창: 오른쪽 위 모서리만 깎고, 마우스 오버·포커스·선택 때 다시 채운다.
+   대상을 늘리려면 아래 두 목록에 같이 추가한다. 화면 CSS에서 이 요소들의 border-radius를 따로 정하지 않는다. */
+#kub-music-room :is(.kub-button, .kub-source, .kub-socials a, .kub-theme, .kub-original-link, .kub-summary-toggle, .kub-copy-icon, .kub-history-more, .kub-broadcast-trigger, .kub-feedback-submit, .kub-search, .kub-history-search, select, textarea, .kub-video-filter-fields input):not(.kub-player *) {
+	border-radius: var(--kub-cut-corner);
+	transition:
+		border-radius var(--kub-shape) var(--kub-ease-out),
+		background var(--kub-base),
+		border-color var(--kub-base),
+		box-shadow var(--kub-base);
+}
+#kub-music-room :is(.kub-button, .kub-source, .kub-socials a, .kub-theme, .kub-original-link, .kub-summary-toggle, .kub-copy-icon, .kub-history-more, .kub-broadcast-trigger, .kub-feedback-submit, .kub-search, .kub-history-search, select, textarea, .kub-video-filter-fields input):not(.kub-player *):is(:hover:not(:disabled), :focus-visible, :focus-within, [aria-expanded="true"], [aria-pressed="true"]) {
+	border-radius: var(--kub-cut-corner-filled);
+}
+#kub-music-room :is(.kub-button, .kub-socials a, .kub-theme):hover {
+	border-color: var(--kub-sage);
+}
+#kub-music-room :is(.kub-button, .kub-source, .kub-socials a, .kub-theme):active {
+	animation: kub-soft-press 0.3s ease-out;
+}
+@keyframes kub-soft-press {
+	45% {
+		scale: 0.975;
+	}
+	75% {
+		scale: 1.008;
+	}
+}
+
+/* 아이콘만 있는 버튼 */
+#kub-music-room .kub-icon-button {
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+	width: var(--kub-control-sm);
+	height: var(--kub-control-sm);
+	border-radius: var(--kub-radius-control);
+	color: var(--kub-muted);
+}
+#kub-music-room .kub-icon-button:hover {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
+
+/* aria-label을 마우스 오버·키보드 포커스 때 보여주는 툴팁 */
+#kub-music-room .kub-tip {
+	position: relative;
+}
+#kub-music-room .kub-tip::after {
+	content: attr(aria-label);
+	position: absolute;
+	bottom: calc(100% + 8px);
+	right: 0;
+	z-index: 2;
+	width: max-content;
+	padding: 6px 9px;
+	border: var(--kub-border);
+	border-radius: var(--kub-radius-chip);
+	background: var(--kub-bg);
+	color: var(--kub-ink);
+	font-size: var(--kub-text-xs);
+	pointer-events: none;
+	visibility: hidden;
+}
+#kub-music-room .kub-tip:is(:hover, :focus-visible)::after {
+	visibility: visible;
+}
+
+/* 배지 */
+#kub-music-room .kub-tag {
+	margin: 0;
+	border: 0;
+	padding: 3px 7px;
+	border-radius: 5px 8px 6px 8px;
+	background: var(--kub-bg);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+	color: var(--kub-muted);
+	font-size: var(--kub-text-sm);
+	font-weight: 600;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+#kub-music-room .kub-tag-green {
+	background: var(--kub-tag-green-bg);
+	color: var(--kub-tag-green-ink);
+}
+#kub-music-room .kub-tag-brown {
+	background: var(--kub-tag-brown-bg);
+	color: var(--kub-tag-brown-ink);
+}
+#kub-music-room .kub-tag-pink {
+	background: var(--kub-tag-pink-bg);
+	color: var(--kub-tag-pink-ink);
+}
+#kub-music-room .kub-tag-amber {
+	background: var(--kub-tag-amber-bg);
+	color: var(--kub-tag-amber-ink);
+}
+#kub-music-room .kub-tag-red {
+	background: var(--kub-tag-red-bg);
+	color: var(--kub-tag-red-ink);
+}
+#kub-music-room .kub-tag-purple {
+	background: var(--kub-tag-purple-bg);
+	color: var(--kub-tag-purple-ink);
+}
+#kub-music-room .kub-tag-blue {
+	background: var(--kub-tag-blue-bg);
+	color: var(--kub-tag-blue-ink);
+}
+#kub-music-room .kub-tag-slate {
+	background: var(--kub-tag-slate-bg);
+	color: var(--kub-tag-slate-ink);
+}
+#kub-music-room .kub-tag-olive {
+	background: var(--kub-tag-olive-bg);
+	color: var(--kub-tag-olive-ink);
+}
+#kub-music-room .kub-tag-cyan {
+	background: var(--kub-tag-cyan-bg);
+	color: var(--kub-tag-cyan-ink);
+}
+#kub-music-room .kub-tag-orange {
+	background: var(--kub-tag-orange-bg);
+	color: var(--kub-tag-orange-ink);
+}
+
+/* 팝오버 */
+#kub-music-room .kub-popover {
+	position: relative;
+	z-index: var(--kub-layer-popover);
+	max-height: calc(100dvh - 24px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 16px;
+	border: var(--kub-border);
+	border-radius: var(--kub-radius-popover);
+	background: var(--kub-paper);
+	color: var(--kub-ink);
+	box-shadow: var(--kub-shadow-popover);
+}
+
+/* 대화상자 (native dialog) */
+#kub-music-room .kub-dialog {
+	margin: auto;
+	padding: 24px;
+	max-height: calc(100dvh - 32px);
+	border: var(--kub-border);
+	border-radius: var(--kub-radius-dialog);
+	background: var(--kub-paper);
+	color: var(--kub-ink);
+	box-shadow: var(--kub-shadow-dialog);
+}
+#kub-music-room .kub-dialog::backdrop {
+	background: var(--kub-backdrop);
+}
+#kub-music-room .kub-dialog-header {
+	display: flex;
+	align-items: start;
+	justify-content: space-between;
+	gap: 12px;
+}
+#kub-music-room .kub-dialog .kub-dialog-header h2 {
+	font-size: var(--kub-text-4xl);
+}
+
+/* 알림(토스트). body에 그려지므로 사이트 화면이 열려 있을 때만 적용하고, OBS 화면은 Chakra 기본 모양을 유지한다.
+   위치는 Chakra가 --x, --y, --scale 변수로 계산하므로 변수만 조정한다. */
+:root:has(#kub-music-room) .kub-toast {
+	--scale: 1;
+	--kub-toast-accent: var(--kub-action);
+	align-items: center;
+	gap: 10px;
+	padding: 11px 16px 11px 11px;
+	border: 1px solid var(--kub-glass-line);
+	border-radius: var(--kub-radius-popover);
+	background: var(--kub-glass-bg);
+	-webkit-backdrop-filter: var(--kub-glass-blur);
+	backdrop-filter: var(--kub-glass-blur);
+	box-shadow: var(--kub-glass-edge), var(--kub-shadow-popover);
+	color: var(--kub-ink);
+	font-family: var(--font-line-seed);
+	transition:
+		translate 520ms var(--kub-ease-spring),
+		scale 520ms var(--kub-ease-spring),
+		opacity 240ms ease-out,
+		height 400ms var(--kub-ease-out),
+		box-shadow var(--kub-base);
+}
+:root:has(#kub-music-room) .kub-toast:not([data-mounted]) {
+	--scale: 0.94;
+}
+:root:has(#kub-music-room) .kub-toast[data-state="closed"] {
+	--scale: 0.96;
+	transition:
+		translate 260ms ease-in,
+		scale 260ms ease-in,
+		opacity 180ms ease-in;
+}
+:root:has(#kub-music-room) .kub-toast:has([data-part="close-trigger"]) {
+	padding-inline-end: 44px;
+}
+:root:has(#kub-music-room) .kub-toast[data-type="error"] {
+	--kub-toast-accent: var(--kub-error);
+}
+:root:has(#kub-music-room) .kub-toast[data-type="warning"] {
+	--kub-toast-accent: var(--kub-tag-amber-ink);
+}
+:root:has(#kub-music-room) .kub-toast[data-type="info"] {
+	--kub-toast-accent: var(--kub-muted);
+}
+:root:has(#kub-music-room) .kub-toast > :is(svg, .chakra-spinner) {
+	box-sizing: content-box;
+	width: 16px;
+	height: 16px;
+	padding: 5px;
+	border-radius: var(--kub-radius-pill);
+	background: color-mix(in srgb, var(--kub-toast-accent) 14%, transparent);
+	color: var(--kub-toast-accent);
+}
+:root:has(#kub-music-room) .kub-toast :is([data-part="title"], [data-part="description"]) {
+	margin: 0;
+	color: var(--kub-ink);
+	font-size: var(--kub-text-md);
+	line-height: 1.5;
+	opacity: 1;
+	overflow-wrap: anywhere;
+}
+:root:has(#kub-music-room) .kub-toast [data-part="title"] {
+	font-weight: 700;
+}
+:root:has(#kub-music-room) .kub-toast [data-part="close-trigger"] {
+	top: 50%;
+	inset-inline-end: 8px;
+	translate: 0 -50%;
+	width: 28px;
+	height: 28px;
+	border-radius: var(--kub-radius-control);
+	color: var(--kub-muted);
+}
+:root:has(#kub-music-room) .kub-toast [data-part="close-trigger"]:hover {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	:root:has(#kub-music-room) .kub-toast {
+		background: var(--kub-paper);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	:root:has(#kub-music-room) .kub-toast,
+	:root:has(#kub-music-room) .kub-toast[data-state="closed"] {
+		transition: opacity 200ms ease-out;
+	}
+}

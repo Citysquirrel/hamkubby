@@ -3,13 +3,12 @@
 	align-items: center;
 	gap: 8px;
 	width: 100%;
-	min-height: 38px;
+	min-height: var(--kub-control-lg);
 	padding: 6px 10px;
-	border: 1px solid var(--kub-line);
-	border-radius: 7px;
+	border: var(--kub-border);
 	background: var(--kub-bg);
 	color: var(--kub-muted);
-	font-size: 12px;
+	font-size: var(--kub-text-xs);
 	text-align: left;
 }
 #kub-music-room .kub-broadcast-trigger > span {
@@ -24,30 +23,19 @@
 	flex-shrink: 0;
 }
 #kub-music-room .kub-broadcast-trigger:not(:disabled):is(:hover, [aria-expanded="true"]) {
-	border-color: var(--kub-green);
-	background: var(--kub-green-soft);
+	border-color: var(--kub-hover-line);
+	background: var(--kub-hover-bg);
 }
 #kub-music-room .kub-broadcast-calendar {
 	--kub-calendar-body-height: 228px;
-	position: relative;
-	z-index: 110;
 	width: min(300px, calc(100vw - 24px));
-	max-height: calc(100dvh - 24px);
-	overflow-y: auto;
-	overscroll-behavior: contain;
 	padding: 12px;
-	border: 1px solid var(--kub-line);
-	border-radius: 10px;
-	background: var(--kub-paper);
-	color: var(--kub-ink);
-	box-shadow:
-		0 12px 36px #0002,
-		0 2px 6px #0001;
-	font-size: 13px;
+	border-radius: var(--kub-radius-box);
+	font-size: var(--kub-text-sm);
 }
 #kub-music-room .kub-broadcast-status {
 	color: var(--kub-muted);
-	font-size: 11px;
+	font-size: var(--kub-text-2xs);
 	line-height: 1.5;
 }
 #kub-music-room .kub-broadcast-status-wrapper {
@@ -59,29 +47,29 @@
 #kub-music-room .kub-broadcast-status-wrapper .kub-button {
 	min-height: 26px;
 	padding: 2px 10px;
-	font-size: 12px;
+	font-size: var(--kub-text-xs);
 }
 #kub-music-room .kub-broadcast-selection {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	color: var(--kub-muted);
-	font-size: 11px;
+	font-size: var(--kub-text-2xs);
 }
 #kub-music-room .kub-broadcast-selection > span:not([aria-hidden]) {
 	flex: 1;
 	padding: 4px 8px;
-	border: 1px solid var(--kub-line);
-	border-radius: 7px;
+	border: var(--kub-border);
+	border-radius: var(--kub-radius-control);
 	background: var(--kub-bg);
 }
 #kub-music-room .kub-broadcast-selection > span[data-active="true"] {
-	border-color: var(--kub-green);
+	border-color: var(--kub-selected-line);
 }
 #kub-music-room .kub-broadcast-selection strong {
 	display: block;
 	color: var(--kub-ink);
-	font-size: 12px;
+	font-size: var(--kub-text-xs);
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 }
@@ -94,20 +82,20 @@
 #kub-music-room .kub-broadcast-month button {
 	display: grid;
 	place-items: center;
-	width: 30px;
-	height: 30px;
-	border-radius: 7px;
+	width: var(--kub-control-sm);
+	height: var(--kub-control-sm);
+	border-radius: var(--kub-radius-control);
 }
 #kub-music-room .kub-broadcast-month .kub-broadcast-heading {
 	width: auto;
 	padding: 4px 8px;
-	font-size: 13px;
+	font-size: var(--kub-text-sm);
 	font-weight: 600;
 }
 #kub-music-room .kub-broadcast-month .kub-broadcast-back {
 	width: auto;
 	padding: 4px 8px;
-	font-size: 11px;
+	font-size: var(--kub-text-2xs);
 	color: var(--kub-muted);
 }
 #kub-music-room .kub-broadcast-picker {
@@ -132,7 +120,7 @@
 	padding: 4px 5px 6px;
 	background: var(--kub-paper);
 	color: var(--kub-muted);
-	font-size: 12px;
+	font-size: var(--kub-text-xs);
 	font-weight: 600;
 }
 #kub-music-room .kub-broadcast-year-months {
@@ -141,23 +129,23 @@
 	gap: 4px;
 }
 #kub-music-room .kub-broadcast-picker button {
-	min-height: 32px;
+	min-height: var(--kub-control-sm);
 	scroll-margin-top: 30px;
 	border: 1px solid transparent;
-	border-radius: 7px;
-	font-size: 13px;
+	border-radius: var(--kub-radius-control);
+	font-size: var(--kub-text-sm);
 	font-variant-numeric: tabular-nums;
 }
 #kub-music-room .kub-broadcast-picker button[aria-pressed="true"] {
-	background: var(--kub-green-soft);
-	color: var(--kub-green-deep);
+	background: var(--kub-selected-bg);
+	color: var(--kub-selected-ink);
 	border-color: var(--kub-line);
 	font-weight: 600;
 }
 #kub-music-room .kub-broadcast-picker button:not(:disabled):hover {
-	background: var(--kub-green-soft);
-	color: var(--kub-green-deep);
-	border-color: var(--kub-green);
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+	border-color: var(--kub-hover-line);
 }
 #kub-music-room .kub-broadcast-days {
 	display: grid;
@@ -169,7 +157,7 @@
 #kub-music-room .kub-broadcast-weekday {
 	padding: 3px 0;
 	color: var(--kub-muted);
-	font-size: 11px;
+	font-size: var(--kub-text-2xs);
 	text-align: center;
 }
 #kub-music-room .kub-broadcast-days button {
@@ -177,8 +165,8 @@
 	min-width: 0;
 	height: 32px;
 	border: 1px solid transparent;
-	border-radius: 6px;
-	font-size: 13px;
+	border-radius: var(--kub-radius-chip);
+	font-size: var(--kub-text-sm);
 	font-variant-numeric: tabular-nums;
 }
 #kub-music-room .kub-broadcast-days button[data-in-range="true"] {
@@ -192,7 +180,7 @@
 #kub-music-room .kub-broadcast-days button[data-endpoint="true"] {
 	background: var(--kub-green-deep);
 	color: var(--kub-bg);
-	border-radius: 6px;
+	border-radius: var(--kub-radius-chip);
 	font-weight: 700;
 }
 #kub-music-room .kub-broadcast-days button[aria-current="date"]::after {
@@ -207,16 +195,16 @@
 }
 #kub-music-room .kub-broadcast-month button:not(:disabled):hover,
 #kub-music-room .kub-broadcast-footer button:not(:disabled):hover {
-	background: var(--kub-green-soft);
-	color: var(--kub-green-deep);
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
 }
 #kub-music-room .kub-broadcast-days button:not(:disabled):hover {
-	border-color: var(--kub-green);
-	box-shadow: inset 0 0 0 1px var(--kub-green);
+	border-color: var(--kub-hover-line);
+	box-shadow: inset 0 0 0 1px var(--kub-hover-line);
 }
 #kub-music-room .kub-broadcast-calendar button:focus-visible {
 	z-index: 1;
-	outline: 2px solid var(--kub-green);
+	outline: 2px solid var(--kub-focus);
 	outline-offset: 2px;
 }
 #kub-music-room .kub-broadcast-status {
@@ -229,12 +217,12 @@
 	gap: 8px;
 	margin-top: 6px;
 	padding-top: 8px;
-	border-top: 1px solid var(--kub-line);
+	border-top: var(--kub-border);
 }
 #kub-music-room .kub-broadcast-footer .kub-button {
-	min-height: 30px;
+	min-height: var(--kub-control-sm);
 	padding: 4px 10px;
-	font-size: 12px;
+	font-size: var(--kub-text-xs);
 }
 #kub-music-room .kub-broadcast-footer .kub-broadcast-done {
 	min-width: 64px;

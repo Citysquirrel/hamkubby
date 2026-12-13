@@ -162,7 +162,7 @@ function FeedbackDialog({
 	return (
 		<dialog
 			ref={dialogRef}
-			className="kub-feedback-dialog"
+			className="kub-dialog kub-feedback-dialog"
 			aria-labelledby="kub-feedback-title"
 			onClose={onClose}
 			onCancel={(event) => {
@@ -170,7 +170,7 @@ function FeedbackDialog({
 			}}
 			onKeyDown={(event) => event.stopPropagation()}
 		>
-			<header className="kub-feedback-header">
+			<header className="kub-dialog-header kub-feedback-header">
 				<div>
 					<h2 id="kub-feedback-title">개발자에게 피드백</h2>
 					<p>사이트 오류나 개선 의견을 익명으로 보내주세요.</p>

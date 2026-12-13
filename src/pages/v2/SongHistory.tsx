@@ -124,7 +124,7 @@ function HistoryDialog({
 	return (
 		<dialog
 			ref={dialogRef}
-			className="kub-history-dialog"
+			className="kub-dialog kub-history-dialog"
 			aria-labelledby="kub-history-title"
 			onClose={onClose}
 			onKeyDown={(event) => {
@@ -146,14 +146,14 @@ function HistoryDialog({
 					event.currentTarget.close();
 			}}
 		>
-			<header className="kub-history-header">
+			<header className="kub-dialog-header kub-history-header">
 				<div>
 					<h2 id="kub-history-title">방송 기록</h2>
 					<p>
 						{song.title} · {song.artist}
 					</p>
 				</div>
-				<button className="kub-history-close" aria-label="방송 기록 닫기" onClick={() => dialogRef.current?.close()}>
+				<button className="kub-history-close kub-icon-button" aria-label="방송 기록 닫기" onClick={() => dialogRef.current?.close()}>
 					<X />
 				</button>
 			</header>

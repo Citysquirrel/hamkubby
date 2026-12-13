@@ -66,7 +66,7 @@ export function VideoSongs({
 				{portalContainer && (
 					<Portal container={portalContainer}>
 						<Popover.Positioner className="kub-video-songs-positioner">
-							<Popover.Content className="kub-video-songs-popover">
+							<Popover.Content className="kub-popover kub-video-songs-popover">
 								<header className="kub-video-songs-header">
 									<div>
 										<Popover.Title className="kub-video-songs-title">
@@ -76,7 +76,7 @@ export function VideoSongs({
 										<Popover.Description className="kub-video-songs-description">{videoTitle}</Popover.Description>
 									</div>
 									<Popover.CloseTrigger asChild>
-										<button className="kub-video-songs-close" aria-label="등록된 노래 닫기">
+										<button className="kub-icon-button kub-video-songs-close" aria-label="등록된 노래 닫기">
 											<X size={18} />
 										</button>
 									</Popover.CloseTrigger>

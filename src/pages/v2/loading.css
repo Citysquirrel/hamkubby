@@ -2,13 +2,13 @@
 	display: grid;
 	place-items: center;
 	min-height: 100dvh;
-	background: light-dark(#fefcfb, #211b1b);
-	color: light-dark(#2f7974, #54bcb5);
+	background: var(--kub-bg);
+	color: var(--kub-green);
 }
 .kub-route-spinner {
 	width: 40px;
 	height: 40px;
-	border: 3px solid light-dark(#e7deda, #493531);
+	border: 3px solid var(--kub-line);
 	border-top-color: currentColor;
 	border-radius: 50%;
 }
@@ -17,19 +17,19 @@
 	top: calc(16px + env(safe-area-inset-top, 0px));
 	left: 50%;
 	transform: translateX(-50%);
-	z-index: 120;
+	z-index: var(--kub-layer-notice);
 	display: flex;
 	align-items: center;
 	gap: 10px;
 	width: max-content;
 	max-width: calc(100% - 32px);
 	padding: 12px 18px;
-	border: 1px solid var(--kub-line);
-	border-radius: 999px;
+	border: var(--kub-border);
+	border-radius: var(--kub-radius-pill);
 	background: var(--kub-bg);
 	color: var(--kub-green-deep);
 	box-shadow: 0 4px 20px #0002;
-	font-size: 14px;
+	font-size: var(--kub-text-md);
 	pointer-events: none;
 }
 .kub-navigation-loading:empty {
@@ -43,11 +43,11 @@
 	color: var(--kub-green);
 }
 .kub-loading {
-	color: var(--kub-muted, light-dark(#7c615a, #d1c2bd));
+	color: var(--kub-muted);
 }
 .kub-loading > p {
 	padding: 12px 0;
-	font-size: 14px;
+	font-size: var(--kub-text-md);
 }
 .kub-loading-row {
 	display: flex;
@@ -56,7 +56,7 @@
 	gap: 24px;
 	min-height: 96px;
 	padding: 16px;
-	border-bottom: 1px solid var(--kub-line, light-dark(#e7deda, #493531));
+	border-bottom: 1px solid var(--kub-line);
 }
 .kub-loading-row > div {
 	width: 65%;
@@ -64,8 +64,8 @@
 .kub-loading-row span {
 	display: block;
 	height: 14px;
-	border-radius: 5px;
-	background: var(--kub-line, light-dark(#e7deda, #493531));
+	border-radius: var(--kub-radius-chip);
+	background: var(--kub-line);
 }
 .kub-loading-row > div span:first-child {
 	width: 80%;

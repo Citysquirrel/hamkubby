@@ -1,0 +1,152 @@
+/* 사이트 디자인 값의 원본. 화면 CSS에는 값을 직접 쓰지 않고 이 변수를 쓴다. 규칙: design-system/design-system.md */
+
+/* 배포 빌드의 light-dark()는 color-scheme이 선언된 요소에서만 풀린다. 토큰을 :root로 옮기면 배포본의 색이 깨진다. */
+#kub-music-room[data-theme="light"],
+.light .kub-route-loading,
+.light .kub-toast {
+	color-scheme: light;
+}
+#kub-music-room[data-theme="dark"],
+.dark .kub-route-loading,
+.dark .kub-toast {
+	color-scheme: dark;
+}
+
+#kub-music-room,
+.kub-route-loading,
+.kub-toast {
+	/* 기본 색 */
+	--kub-bg: light-dark(#fefcfb, #211b1b);
+	--kub-paper: light-dark(#fbf7f4, #2c1e1c);
+	--kub-ink: light-dark(#2c1e1c, #fefcfb);
+	--kub-muted: light-dark(#7c615a, #d1c2bd);
+	--kub-line: light-dark(#e7deda, #493531);
+	--kub-green: light-dark(#2f7974, #54bcb5);
+	--kub-green-deep: light-dark(#164644, #aee5e2);
+	--kub-green-soft: light-dark(#edf7f4, #0f2826);
+	--kub-sage: light-dark(#b6d2a9, #7bb18f);
+	--kub-on-sage: light-dark(#164644, #0f2826);
+	--kub-brown: light-dark(#946657, #d0a18e);
+	--kub-brown-soft: light-dark(#f7f1ed, #2a1f1c);
+	--kub-pink: light-dark(#c76082, #e6a0ba);
+	--kub-pink-deep: light-dark(#99445f, #f4bbcf);
+	--kub-pink-soft: light-dark(#fbe9ef, #392330);
+
+	/* 곡 분류 배지 */
+	--kub-tag-green-bg: light-dark(#d8f3dc, #153d28);
+	--kub-tag-green-ink: light-dark(#205c32, #a4e8b5);
+	--kub-tag-brown-bg: light-dark(#ebd8c7, #493024);
+	--kub-tag-brown-ink: light-dark(#65412d, #edc4a3);
+	--kub-tag-pink-bg: light-dark(#fce0f1, #4d1f40);
+	--kub-tag-pink-ink: light-dark(#90236b, #f5b4df);
+	--kub-tag-amber-bg: light-dark(#fff0b3, #443508);
+	--kub-tag-amber-ink: light-dark(#735300, #f5d76e);
+	--kub-tag-red-bg: light-dark(#ffdddf, #501d25);
+	--kub-tag-red-ink: light-dark(#a52236, #ffb0bb);
+	--kub-tag-purple-bg: light-dark(#eadeff, #352052);
+	--kub-tag-purple-ink: light-dark(#6435a0, #d4b5ff);
+	--kub-tag-blue-bg: light-dark(#dceaff, #19365b);
+	--kub-tag-blue-ink: light-dark(#2357a0, #a9cdff);
+	--kub-tag-slate-bg: light-dark(#e2e6ed, #333d4c);
+	--kub-tag-slate-ink: light-dark(#445064, #cbd5e3);
+	--kub-tag-olive-bg: light-dark(#e9edbd, #363c16);
+	--kub-tag-olive-ink: light-dark(#515c16, #d5df8d);
+	--kub-tag-cyan-bg: light-dark(#cef3f5, #103c45);
+	--kub-tag-cyan-ink: light-dark(#08616f, #8ee0ea);
+	--kub-tag-orange-bg: light-dark(#ffe2c7, #4c2b15);
+	--kub-tag-orange-ink: light-dark(#934609, #ffc18f);
+
+	/* 글자 크기 */
+	--kub-text-2xs: 11px; /* 목록 배지, 작은 수치 */
+	--kub-text-xs: 12px; /* 설명, 메모 */
+	--kub-text-sm: 13px; /* 보조 조작부, 배지 */
+	--kub-text-md: 14px; /* 버튼, 아티스트 */
+	--kub-text-lg: 15px; /* 영상 제목, 팝오버 제목 */
+	--kub-text-xl: 16px; /* 본문 기준, 입력창 */
+	--kub-text-2xl: 17px; /* 곡명 */
+	--kub-text-3xl: 18px; /* 구역 제목 */
+	--kub-text-4xl: 20px; /* 대화상자 제목 */
+
+	/* 모서리: 2px 간격 */
+	--kub-radius-xs: 4px; /* 영상 위 표시, 키 표시 */
+	--kub-radius-chip: 6px; /* 배지, 칩, 툴팁 */
+	--kub-radius-control: 8px; /* 버튼, 입력창, 선택 상자 */
+	--kub-radius-box: 10px; /* 작은 묶음 상자 */
+	--kub-radius-panel: 12px; /* 목록 패널, 영상 카드 */
+	--kub-radius-popover: 14px; /* 팝오버, 알림 */
+	--kub-radius-dialog: 16px;
+	--kub-radius-detail: 18px; /* 곡 상세, 떠 있는 플레이어 */
+	--kub-radius-pill: 999px;
+	--kub-cut-corner: var(--kub-radius-control) 12px var(--kub-radius-control) var(--kub-radius-control); /* 주요 버튼·입력창: 오른쪽 위만 깎는다 */
+	--kub-cut-corner-filled: var(--kub-radius-control); /* 마우스 오버·포커스·선택 때 깎인 모서리를 채운다 */
+
+	/* 조작부 높이 */
+	--kub-control-sm: 32px; /* 작은 도구, 목록 옆 선택 상자 */
+	--kub-control-md: 36px; /* 보조 버튼 */
+	--kub-control-lg: 40px; /* 주요 버튼, 영상 검색 */
+	--kub-control-touch: 44px; /* 터치 기기 최소 크기 */
+	--kub-row-height: 84px; /* 노래 목록 한 줄 */
+
+	/* 그림자 */
+	--kub-shadow-menu: 0 6px 24px #0002;
+	--kub-shadow-popover: 0 12px 36px #0002, 0 2px 6px #0001;
+	--kub-shadow-dialog: 0 20px 80px #0005;
+	--kub-backdrop: #100b0bbb;
+
+	/* 겹치는 순서 */
+	--kub-layer-float: 10;
+	--kub-layer-player: 100;
+	--kub-layer-dock: 101;
+	--kub-layer-popover: 110;
+	--kub-layer-notice: 120;
+
+	/* 움직임, 폭 */
+	--kub-fast: 0.15s;
+	--kub-base: 0.2s;
+	--kub-shape: 0.3s;
+	--kub-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--kub-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* 살짝 튕기며 멈춤 */
+	--kub-page-width: 1280px;
+}
+
+/* 영상 히어로는 라이트 모드에서만 더 밝은 전용 색을 쓴다. */
+#kub-music-room[data-theme="light"] .kub-video-featured {
+	--kub-bg: #fff;
+	--kub-ink: #243b36;
+	--kub-muted: #5c716b;
+	--kub-line: #d8ebe4;
+	--kub-green: #268877;
+	--kub-green-deep: #216c5e;
+	--kub-green-soft: #ecfbf4;
+}
+
+/* 역할 색. 기본 색을 덮어쓰는 구역은 선택자에 함께 적어야 역할 색도 그 구역 색으로 바뀐다. */
+#kub-music-room,
+.kub-route-loading,
+.kub-toast,
+.kub-video-featured {
+	--kub-border: 1px solid var(--kub-line);
+	--kub-action: var(--kub-green);
+	--kub-action-hover: light-dark(#22625f, #7bd3ce);
+	--kub-on-action: light-dark(#fefcfb, #0f2826);
+	--kub-hover-bg: var(--kub-green-soft);
+	--kub-hover-ink: var(--kub-green-deep);
+	--kub-hover-line: var(--kub-green);
+	--kub-selected-bg: var(--kub-green-soft);
+	--kub-selected-ink: var(--kub-green-deep);
+	--kub-selected-line: var(--kub-green);
+	--kub-focus: var(--kub-green);
+	--kub-error: var(--kub-pink-deep);
+	--kub-selected-hover-bg: color-mix(
+		in srgb,
+		var(--kub-action) 15%,
+		var(--kub-bg)
+	); /* 켜진 토글에 마우스를 올렸을 때 */
+
+	/* 얇은 유리 질감: 알림처럼 내용 위에 잠깐 뜨는 면 */
+	--kub-glass-bg: color-mix(in srgb, var(--kub-paper) 72%, transparent);
+	--kub-glass-line: light-dark(#ffffffa6, #ffffff1c);
+	--kub-glass-edge: inset 0 1px 0 light-dark(#ffffffd9, #ffffff17), 0 0 0 1px light-dark(#2c1e1c12, #0000004d);
+	--kub-glass-blur: blur(14px) saturate(1.6);
+}
+

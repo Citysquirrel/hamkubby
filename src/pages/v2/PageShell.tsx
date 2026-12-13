@@ -1,3 +1,4 @@
+import "../../design/patterns.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useColorMode } from "../../components/ui/color-mode";
 import { isBoolean, readStoredValue, writeStoredValue } from "../../lib/storage";
