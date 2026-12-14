@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Clock3, Film, LoaderCircle, Play, RotateCcw, Search, X } from "lucide-react";
+import { ArrowUpRight, Film, LoaderCircle, Play, RotateCcw, Search, X } from "lucide-react";
 import {
+	collectCoverVideos,
 	formatYoutubeDuration,
 	filterAndSortYoutubeVideos,
-	getYoutubeHypeReset,
-	isRecentYoutubeVideo,
+	isShortCover,
 	youtubeBroadcastDate,
 	youtubeDateRange,
 	youtubeVideoDate,
@@ -16,6 +16,8 @@ import {
 	type YoutubeVideo,
 } from "../../lib/youtube";
 import { Pagination } from "./Pagination";
+import { VideoHero } from "./VideoHero";
+import { VideoImage } from "./VideoImage";
 import { VideoSongs } from "./VideoSongs";
 import { BroadcastDateFilter } from "./BroadcastDateFilter";
 import { createYoutubeSearch } from "../../lib/search";
@@ -36,87 +38,31 @@ const publishedDate = new Intl.DateTimeFormat("ko-KR", {
 	month: "2-digit",
 	day: "2-digit",
 });
-const hypeResetDate = new Intl.DateTimeFormat("ko-KR", {
-	timeZone: "Asia/Seoul",
-	month: "numeric",
-	day: "numeric",
-	weekday: "short",
-	hour: "2-digit",
-	minute: "2-digit",
-	hourCycle: "h23",
-});
 const channels = [
 	{ value: "", label: "전체 영상" },
 	{ value: "main", label: "본채널" },
 	{ value: "replay", label: "다시보기" },
+	{ value: "cover", label: "커버곡" },
 ] as const;
+const channelNames = { main: "메인채널", replay: "다시보기", other: "커버곡" };
 
 const noTracks: QueueTrack[] = [];
-const youtubeThumbnailPattern =
-	/^(https:\/\/(?:i\d?\.ytimg\.com|img\.youtube\.com)\/vi(?:_webp)?\/[\w-]{11}\/)(?:default|mqdefault|hqdefault|sddefault|maxresdefault)(\.(?:jpg|webp)(?:[?#].*)?)$/;
-
-function HypeCountdown() {
-	const [now, setNow] = useState(Date.now);
-	useEffect(() => {
-		const refreshNow = () => setNow(Date.now());
-		const onVisible = () => {
-			if (document.visibilityState === "visible") refreshNow();
-		};
-		const timer = setInterval(refreshNow, 1000);
-		document.addEventListener("visibilitychange", onVisible);
-		return () => {
-			clearInterval(timer);
-			document.removeEventListener("visibilitychange", onVisible);
-		};
-	}, []);
-	const hypeReset = getYoutubeHypeReset(now);
-	return (
-		<aside className="kub-video-hype" data-soon={hypeReset.soon} aria-label="주간 무료 하이프 초기화 안내">
-			<div className="kub-video-hype-heading">
-				<span className="kub-video-hype-label">
-					<Clock3 size={14} aria-hidden="true" />
-					다음 하이프 충전까지
-				</span>
-				<strong>{hypeReset.remaining} 남음</strong>
-			</div>
-			<p className="kub-video-hype-message">{hypeReset.message}</p>
-			<p className="kub-video-hype-date">
-				<time dateTime={hypeReset.resetAt.toISOString()}>{hypeResetDate.format(hypeReset.resetAt)}</time>
-				{" 초기화"}
-			</p>
-		</aside>
-	);
-}
+const heroVideoCount = 5;
 
 function VideoCard({
 	video,
 	tracks,
 	historiesLoading,
-	featured = false,
 }: {
 	video: YoutubeVideo;
 	tracks: QueueTrack[];
 	historiesLoading: boolean;
-	featured?: boolean;
 }) {
-	const [imageFailed, setImageFailed] = useState(false);
-	const [thumbnailSize, setThumbnailSize] = useState(featured ? "sddefault" : "hqdefault");
-	const thumbnailUrl = video.thumbnailUrl.replace(youtubeThumbnailPattern, `$1${thumbnailSize}$2`);
-	const fallBackThumbnail = () => {
-		if (thumbnailSize === "sddefault" && youtubeThumbnailPattern.test(video.thumbnailUrl))
-			setThumbnailSize("hqdefault");
-		else setImageFailed(true);
-	};
 	const url = `https://www.youtube.com/watch?v=${video.id}`;
 	const duration = formatYoutubeDuration(video.duration);
 	const broadcastDate = youtubeBroadcastDate(video.title);
 	return (
-		<article className={`kub-video-card${featured ? " kub-video-featured" : ""}`}>
-			{featured && !imageFailed && video.thumbnailUrl && (
-				<div className="kub-video-featured-ambience" aria-hidden="true">
-					<img src={thumbnailUrl} alt="" decoding="async" />
-				</div>
-			)}
+		<article className="kub-video-card">
 			<a
 				className="kub-video-thumbnail"
 				href={url}
@@ -124,21 +70,7 @@ function VideoCard({
 				rel="noopener noreferrer"
 				aria-label={`${video.title} YouTube에서 열기`}
 			>
-				{!imageFailed && video.thumbnailUrl ? (
-					<img
-						src={thumbnailUrl}
-						alt=""
-						loading={featured ? "eager" : "lazy"}
-						decoding="async"
-						onLoad={(event) => {
-							// 미제공 해상도에 HTTP 200으로 반환되는 작은 대체 이미지도 처리한다.
-							if (thumbnailSize === "sddefault" && event.currentTarget.naturalWidth <= 120) fallBackThumbnail();
-						}}
-						onError={fallBackThumbnail}
-					/>
-				) : (
-					<Film className="kub-video-fallback" aria-hidden="true" />
-				)}
+				<VideoImage src={video.thumbnailUrl} />
 				<span className="kub-video-play">
 					<Play size={21} fill="currentColor" aria-hidden="true" />
 				</span>
@@ -148,14 +80,8 @@ function VideoCard({
 				{duration && <span className="kub-video-duration">{duration}</span>}
 			</a>
 			<div className="kub-video-card-body">
-				{featured && (
-					<div className="kub-video-featured-label">
-						<span aria-hidden="true" />
-						최근 올라온 영상
-					</div>
-				)}
 				<div className="kub-video-meta">
-					<span data-channel={video.channel}>{video.channel === "main" ? "메인채널" : "다시보기"}</span>
+					<span data-channel={video.channel}>{channelNames[video.channel]}</span>
 					<time dateTime={video.publishedAt}>{publishedDate.format(new Date(video.publishedAt))}</time>
 				</div>
 				<h2>
@@ -168,11 +94,6 @@ function VideoCard({
 						방송 <time dateTime={broadcastDate}>{broadcastDate.replaceAll("-", ".")}</time>
 					</p>
 				)} */}
-				{/* {featured && (
-					<a className="kub-video-featured-link" href={url} target="_blank" rel="noopener noreferrer">
-						YouTube에서 보기 <ArrowUpRight size={16} aria-hidden="true" />
-					</a>
-				)} */}
 				{/* 카테고리 제공 시 복원
 				{video.categories.length > 0 && (
 					<div className="kub-video-tags">
@@ -184,7 +105,6 @@ function VideoCard({
 					</div>
 				)} */}
 				<VideoSongs tracks={tracks} loading={historiesLoading} videoTitle={video.title} />
-				{featured && <HypeCountdown />}
 				{/* <div className="kub-video-actions">
 				<a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${video.title} YouTube에서 열기`}>YouTube에서 보기 <ArrowUpRight size={15} /></a>
 			</div> */}
@@ -254,10 +174,15 @@ export default function Videos() {
 		};
 	}, []);
 	const videos = useQuery(youtubeVideosQueryOptions);
-	const videoSearch = useMemo(() => createYoutubeSearch(videos.data ?? []), [videos.data]);
+	const coverOnly = filters.channel === "cover";
+	const searchable = useMemo(
+		() => (coverOnly ? collectCoverVideos(videos.data ?? [], songs) : (videos.data ?? [])),
+		[coverOnly, videos.data, songs],
+	);
+	const videoSearch = useMemo(() => createYoutubeSearch(searchable), [searchable]);
 	const filteredVideos = useMemo(
-		() => filterAndSortYoutubeVideos(videos.data ?? [], filters, sort, videoSearch),
-		[videos.data, filters, sort, videoSearch],
+		() => filterAndSortYoutubeVideos(searchable, filters, sort, videoSearch),
+		[searchable, filters, sort, videoSearch],
 	);
 	const broadcastBounds = useMemo(() => {
 		if (!videos.data?.length) return null;
@@ -277,8 +202,10 @@ export default function Videos() {
 		[videos.data],
 	); */
 	const hasViewCounts = videos.data?.some((video) => video.viewCount != null) ?? false;
-	const newest = videos.data?.find((video) => video.channel === "main");
-	const hero = newest && isRecentYoutubeVideo(newest, now) ? newest : null;
+	const latestVideos = useMemo(
+		() => videos.data?.filter((video) => video.channel === "main").slice(0, heroVideoCount) ?? [],
+		[videos.data],
+	);
 	const pageCount = Math.max(1, Math.ceil(filteredVideos.length / pageSize));
 	const page = Math.min(requestedPage, pageCount);
 	const data = videos.data
@@ -311,6 +238,7 @@ export default function Videos() {
 		resultsRef.current?.focus({ preventScroll: true });
 	};
 	const isFiltered = Object.values(filters).some(Boolean);
+	const isCoverHome = coverOnly && !filters.q && !filters.broadcastFrom && !filters.broadcastTo;
 	const pagination = {
 		page,
 		pageCount,
@@ -322,7 +250,7 @@ export default function Videos() {
 	};
 	const activeFilters = [
 		...(filters.q ? [{ label: `제목: ${filters.q}`, clear: clearQuery }] : []),
-		...(filters.channel
+		...(filters.channel && !coverOnly
 			? [
 					{
 						label: filters.channel === "main" ? "햄쿠비 채널" : "다시보기 채널",
@@ -341,21 +269,40 @@ export default function Videos() {
 			: []),
 	];
 
+	// 커버곡은 한눈에 보이도록 쪽을 나누지 않고, 정식 커버를 먼저 보여준다.
+	const fullCovers = coverOnly ? filteredVideos.filter((video) => !isShortCover(video)) : [];
+	const shortCovers = coverOnly ? filteredVideos.filter(isShortCover) : [];
+	const renderCard = (video: YoutubeVideo) => (
+		<VideoCard
+			key={video.id}
+			video={video}
+			tracks={tracksByVideo.get(video.id) ?? noTracks}
+			historiesLoading={historiesLoading}
+		/>
+	);
+	const sortSelect = (
+		<select
+			className="kub-page-sort"
+			aria-label="영상 정렬"
+			name="kub-video-sort"
+			value={sort}
+			onChange={(event) =>
+				setSelection((previous) => ({ ...previous, sort: event.target.value as YoutubeSort, page: 1 }))
+			}
+		>
+			{youtubeSorts.map((option) => (
+				<option key={option.value} value={option.value} disabled={option.value === "popular" && !hasViewCounts}>
+					{option.label}
+				</option>
+			))}
+		</select>
+	);
+
 	return (
 		<section className="kub-secondary-page kub-videos" aria-label="유튜브 영상">
 			<title>유튜브 영상 | 🐹햄쿠비 노래책🍡</title>
-			{hero && (
-				<section className="kub-video-hero" aria-label="최근 7일 내 본채널 최신 영상">
-					<VideoCard
-						video={hero}
-						tracks={tracksByVideo.get(hero.id) ?? noTracks}
-						historiesLoading={historiesLoading}
-						featured
-						key={hero.id}
-					/>
-				</section>
-			)}
-			<div className="kub-video-channels" role="group" aria-label="영상 채널">
+			{latestVideos.length > 0 && <VideoHero videos={latestVideos} now={now} />}
+			<div className="kub-video-channels" role="group" aria-label="영상 분류">
 				{channels.map((channel) => (
 					<button
 						key={channel.value}
@@ -377,6 +324,8 @@ export default function Videos() {
 						<input
 							ref={searchRef}
 							type="search"
+							name="kub-video-search"
+							autoComplete="off"
 							aria-label="영상 제목 검색"
 							aria-busy={typing}
 							placeholder="영상 제목 검색"
@@ -445,7 +394,7 @@ export default function Videos() {
 					</div>
 
 					<p id="kub-video-broadcast-help" className="kub-video-hint">
-						제목의 [YY.MM.DD] 기준 · 날짜가 없으면 공개일 기준
+						제목의 [YY.MM.DD] 또는 공개일 기준
 					</p>
 					{broadcastValidation && (
 						<p id="kub-video-broadcast-error" className="kub-video-feedback" role="alert">
@@ -477,9 +426,10 @@ export default function Videos() {
 			>
 				<div className="kub-video-results-heading">
 					<h2 aria-live="polite">
-						{isFiltered ? "검색 결과" : "전체 영상"}
+						{isCoverHome ? "커버곡" : isFiltered ? "검색 결과" : "전체 영상"}
 						{data && !broadcastValidation && <span>{data.total.toLocaleString()}개</span>}
 					</h2>
+					{coverOnly && data && data.items.length > 0 && <span className="kub-page-meta">{sortSelect}</span>}
 				</div>
 				{videos.data && !hasViewCounts && (
 					<p className="kub-video-hint">조회수 정보가 아직 제공되지 않아 인기순을 사용할 수 없어요.</p>
@@ -526,6 +476,18 @@ export default function Videos() {
 							다시 불러오기
 						</button>
 					</div>
+				) : coverOnly && data && data.items.length > 0 ? (
+					<>
+						{fullCovers.length > 0 && <div className="kub-video-grid">{fullCovers.map(renderCard)}</div>}
+						{shortCovers.length > 0 && (
+							<section className="kub-video-shorts" aria-labelledby="kub-video-shorts-title">
+								<h3 id="kub-video-shorts-title">
+									짧은 커버 <span>{shortCovers.length}개</span>
+								</h3>
+								<div className="kub-video-grid">{shortCovers.map(renderCard)}</div>
+							</section>
+						)}
+					</>
 				) : data && data.items.length > 0 ? (
 					<>
 						<Pagination
@@ -533,35 +495,10 @@ export default function Videos() {
 							position="상단"
 							onPageSizeChange={(size) => setSelection((previous) => ({ ...previous, pageSize: size, page: 1 }))}
 						>
-							<select
-								className="kub-page-sort"
-								aria-label="영상 정렬"
-								name="kub-video-sort"
-								value={sort}
-								onChange={(event) =>
-									setSelection((previous) => ({ ...previous, sort: event.target.value as YoutubeSort, page: 1 }))
-								}
-							>
-								{youtubeSorts.map((option) => (
-									<option
-										key={option.value}
-										value={option.value}
-										disabled={option.value === "popular" && !hasViewCounts}
-									>
-										{option.label}
-									</option>
-								))}
-							</select>
+							{sortSelect}
 						</Pagination>
 						<div className="kub-video-grid">
-							{data.items.map((video) => (
-								<VideoCard
-									key={video.id}
-									video={video}
-									tracks={tracksByVideo.get(video.id) ?? noTracks}
-									historiesLoading={historiesLoading}
-								/>
-							))}
+							{data.items.map(renderCard)}
 						</div>
 						<Pagination {...pagination} position="하단" />
 					</>

@@ -1,11 +1,14 @@
 import { queryOptions } from "@tanstack/react-query";
 import { HAMKUBBY_API_BASE_URL } from "../config/base-url";
-import { formatPlaybackTime } from "./player";
+import type { Song } from "../config/types";
+import { koreanDate } from "./date";
+import { formatPlaybackTime, toQueueTrack } from "./player";
 import { createYoutubeSearch, normalizeKeyword } from "./search";
+import { coverPattern, findCover, isCoverKeyword } from "./songbook";
 
 export interface YoutubeVideo {
 	id: string;
-	channel: "main" | "replay";
+	channel: "main" | "replay" | "other"; // other: 노래책 기록에만 있는 영상
 	title: string;
 	thumbnailUrl: string;
 	publishedAt: string;
@@ -16,7 +19,7 @@ export interface YoutubeVideo {
 
 export interface YoutubeFilters {
 	q: string;
-	channel: "" | "main" | "replay";
+	channel: "" | "main" | "replay" | "cover";
 	// category: string; // 카테고리 제공 시 복원
 	broadcastFrom: string;
 	broadcastTo: string;
@@ -99,10 +102,6 @@ export function youtubeBroadcastDate(title: string): string | null {
 	return `${year}-${match[2]}-${match[3]}`;
 }
 
-function koreanDate(time: number): string {
-	return new Date(time + 9 * 3600000).toISOString().slice(0, 10);
-}
-
 export function youtubeVideoDate(video: YoutubeVideo): string {
 	return youtubeBroadcastDate(video.title) ?? koreanDate(Date.parse(video.publishedAt));
 }
@@ -127,7 +126,12 @@ export function filterAndSortYoutubeVideos(
 	sort: YoutubeSort,
 	search?: ReturnType<typeof createYoutubeSearch>,
 ): YoutubeVideo[] {
-	const keyword = normalizeKeyword(filters.q);
+	const coverOnly = filters.channel === "cover";
+	const typed = normalizeKeyword(filters.q);
+	const byCover = isCoverKeyword(typed);
+	if (coverOnly && byCover) return filterAndSortYoutubeVideos(videos, { ...filters, q: "" }, sort);
+	// 영상 제목에는 커버가 COVER로 적혀 있다.
+	const keyword = byCover ? "cover" : typed;
 	const candidates = keyword
 		? (search ?? createYoutubeSearch(videos)).search(keyword).map(({ item }) => item.video)
 		: filters.q.trim()
@@ -135,7 +139,7 @@ export function filterAndSortYoutubeVideos(
 			: videos;
 	return candidates
 		.filter((video) => {
-			if (filters.channel && video.channel !== filters.channel) return false;
+			if (filters.channel && !coverOnly && video.channel !== filters.channel) return false;
 			// if (filters.category && !video.categories.includes(filters.category)) return false;
 			if (filters.broadcastFrom || filters.broadcastTo) {
 				const broadcast = youtubeVideoDate(video);
@@ -150,13 +154,71 @@ export function filterAndSortYoutubeVideos(
 		.sort((a, b) => compareYoutubeVideos(a, b, sort));
 }
 
+const isCoverVideo = (video: YoutubeVideo) => video.channel === "main" && coverPattern.test(video.title);
+
+// 노래책에서 커버곡을 가려내는 본채널 정식 커버 영상
+export const fullCoverVideoIds = (videos: YoutubeVideo[]) =>
+	new Set(videos.filter((video) => isCoverVideo(video) && !isShortCover(video)).map((video) => video.id));
+
+// 본채널 커버 영상에, 다른 채널에 올라가 영상 목록에 없는 노래책의 커버 기록을 더한다.
+export function collectCoverVideos(videos: YoutubeVideo[], songs: Song[]): YoutubeVideo[] {
+	const listed = new Map(videos.map((video) => [video.id, video]));
+	const covers = new Map(videos.filter(isCoverVideo).map((video) => [video.id, video]));
+	const songsByVideo = new Map<string, { songs: Song[]; sungAt: string }>();
+	for (const song of songs) {
+		const history = findCover(song);
+		if (!history || !toQueueTrack(song, history)) continue;
+		const video = listed.get(history.youtubeVideoId);
+		if (video) {
+			covers.set(video.id, video);
+			continue;
+		}
+		const entry = songsByVideo.get(history.youtubeVideoId) ?? { songs: [], sungAt: history.sungAt };
+		entry.songs.push(song);
+		songsByVideo.set(history.youtubeVideoId, entry);
+	}
+	for (const [id, entry] of songsByVideo) {
+		const artists = new Set(entry.songs.map((song) => song.artist.trim()));
+		covers.set(id, {
+			id,
+			channel: "other",
+			title: `${entry.songs.map((song) => song.title).join(" / ")} - ${[...artists].join(", ")}`,
+			thumbnailUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+			publishedAt: entry.sungAt,
+			duration: "",
+			categories: [],
+		});
+	}
+	return [...covers.values()];
+}
+
+// 정식 커버와 1분 안팎의 짧은 커버를 나눈다. 길이를 모르는 영상은 정식 커버로 본다.
+export const isShortCover = (video: YoutubeVideo) => (youtubeDurationSeconds(video.duration) ?? Infinity) < 120;
+
 export function youtubeDateRange(days: number, now = Date.now()): { from: string; to: string } {
 	return { from: koreanDate(now - (days - 1) * 86400000), to: koreanDate(now) };
 }
 
+const recentVideoMs = 7 * 86400000;
 export function isRecentYoutubeVideo(video: YoutubeVideo, now = Date.now()): boolean {
 	const published = Date.parse(video.publishedAt);
-	return video.channel === "main" && published <= now && published >= now - 7 * 86400000;
+	return video.channel === "main" && published <= now && published >= now - recentVideoMs;
+}
+
+// 하이프는 공개 후 7일 이내의 긴 영상만 받을 수 있다. API에 쇼츠 여부가 없어 길이와 태그로 추정한다.
+export function getYoutubeHypeDeadline(video: YoutubeVideo, now = Date.now()): Date | null {
+	const seconds = youtubeDurationSeconds(video.duration);
+	const short = (seconds != null && seconds <= 60) || /#shorts?\b/i.test(video.title);
+	return !short && isRecentYoutubeVideo(video, now) ? new Date(Date.parse(video.publishedAt) + recentVideoMs) : null;
+}
+
+// 가장 큰 단위 하나만 표시한다. 예: 5일, 23시간, 59분, 59초
+export function formatRemainingTime(remainingMs: number): string {
+	const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+	if (seconds >= 86400) return `${Math.floor(seconds / 86400)}일`;
+	if (seconds >= 3600) return `${Math.floor(seconds / 3600)}시간`;
+	if (seconds >= 60) return `${Math.floor(seconds / 60)}분`;
+	return `${seconds}초`;
 }
 
 export function getRecentYoutubeUploadLabel(video: YoutubeVideo, now = Date.now()): string | null {
@@ -167,6 +229,17 @@ export function getRecentYoutubeUploadLabel(video: YoutubeVideo, now = Date.now(
 	return days === 0 ? "오늘" : `${days}일 전`;
 }
 
+// 일요일부터 토요일까지, 한국 시간 요일별 안내
+const hypeMessages = [
+	"모바일에 남은 하이프가 있다면, 초기화 전에 응원해 주세요.",
+	"새로운 한 주, 햄쿠비의 새로운 영상을 응원해주세요!",
+	"이번 주 하이프, 햄쿠비에게 보내주세요!",
+	"벌써 수요일! 하이프로 햄쿠비를 응원해주세요!",
+	"아직 하이프를 안 썼다면, 햄쿠비를 응원해주세요!",
+	"주말이 오기 전에, 하이프로 햄쿠비를 응원해주세요!",
+	"내일이 지나면 초기화돼요. 남은 하이프로 응원해주세요!",
+];
+
 export function getYoutubeHypeReset(now: number) {
 	const koreaOffset = 9 * 3600000;
 	const current = new Date(now + koreaOffset);
@@ -176,35 +249,27 @@ export function getYoutubeHypeReset(now: number) {
 	resetDate.setUTCHours(0, 0, 0, 0);
 	const resetAt = new Date(resetDate.getTime() - koreaOffset);
 	const remainingMs = resetAt.getTime() - now;
-	const showSeconds = remainingMs <= 5 * 60000;
-	const seconds = showSeconds ? Math.ceil(remainingMs / 1000) : Math.ceil(remainingMs / 60000) * 60;
-	const days = Math.floor(seconds / 86400);
-	const hours = Math.floor((seconds % 86400) / 3600);
-	const minutes = Math.floor((seconds % 3600) / 60);
-	const remaining = [
-		days && `${days}일`,
-		(days || hours) && `${hours}시간`,
-		`${minutes}분`,
-		showSeconds && `${seconds % 60}초`,
-	]
-		.filter(Boolean)
-		.join(" ");
 	const message =
 		remainingMs <= 3600000
 			? "곧 초기화돼요. 남은 하이프 횟수를 확인해 보세요."
-			: remainingMs <= 86400000
-				? "남은 하이프가 있다면, 초기화 전에 응원해 주세요."
-				: current.getUTCDay() === 1
-					? "새로운 한 주, 햄쿠비의 새로운 영상을 응원해주세요!"
-					: "하이프로 햄쿠비를 응원해주세요!";
-	return { resetAt, remaining, message, soon: remainingMs <= 86400000 };
+			: hypeMessages[current.getUTCDay()];
+	return {
+		resetAt,
+		remaining: formatRemainingTime(remainingMs),
+		message,
+		upcoming: remainingMs <= 2 * 86400000,
+		soon: remainingMs <= 86400000,
+	};
+}
+
+function youtubeDurationSeconds(duration: string): number | null {
+	const match = /^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(duration);
+	return match
+		? Number(match[1] || 0) * 86400 + Number(match[2] || 0) * 3600 + Number(match[3] || 0) * 60 + Number(match[4] || 0)
+		: null;
 }
 
 export function formatYoutubeDuration(duration: string): string {
-	const match = /^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(duration);
-	if (!match) return "";
-	return formatPlaybackTime(
-		Number(match[1] || 0) * 86400 + Number(match[2] || 0) * 3600 + Number(match[3] || 0) * 60 + Number(match[4] || 0),
-	);
+	const seconds = youtubeDurationSeconds(duration);
+	return seconds == null ? "" : formatPlaybackTime(seconds);
 }
-

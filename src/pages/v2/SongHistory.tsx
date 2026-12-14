@@ -1,13 +1,43 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Check, Minus, Music2, Play, Plus, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowUpRight, Check, ChevronDown, Minus, Play, Plus, Search, Star, X } from "lucide-react";
 import type { HamkubbySongHistoryModel, Song } from "../../config/types";
 import { formatDateToYYYYMMDD } from "../../lib/date";
 import { normalizeKeyword } from "../../lib/search";
+import { formatSungDate, starredPriority } from "../../lib/songbook";
 import { usePlayerStore } from "../../store/usePlayerStore";
-import { toQueueTrack } from "../../lib/player";
+import { toQueueTrack, type QueueTrack } from "../../lib/player";
 
 const previewLimit = 5;
 type HistorySort = "recommended" | "newest" | "oldest";
+
+export function QueueToggle({ track, label }: { track: QueueTrack | null; label: string }) {
+	const added = usePlayerStore((state) => !!track && state.queue.some((entry) => entry.id === track.id));
+	const add = usePlayerStore((state) => state.add);
+	const remove = usePlayerStore((state) => state.remove);
+	return (
+		<button
+			className="kub-history-add"
+			aria-label={`${label} 영상 ${added ? "대기열에서 제외" : "대기열에 담기"}`}
+			title={added ? "대기열에서 제외" : "대기열에 담기"}
+			aria-pressed={added}
+			disabled={!track}
+			onClick={() => {
+				if (!track) return;
+				if (added) remove(track.id);
+				else add(track);
+			}}
+		>
+			{added ? (
+				<>
+					<Check className="kub-history-check-icon" aria-hidden="true" />
+					<Minus className="kub-history-remove-icon" aria-hidden="true" />
+				</>
+			) : (
+				<Plus aria-hidden="true" />
+			)}
+		</button>
+	);
+}
 
 function HistoryItems({
 	song,
@@ -18,68 +48,50 @@ function HistoryItems({
 	items: HamkubbySongHistoryModel[];
 	onPlay: (item: HamkubbySongHistoryModel) => void;
 }) {
-	const queue = usePlayerStore((state) => state.queue);
-	const add = usePlayerStore((state) => state.add);
-	const remove = usePlayerStore((state) => state.remove);
 	return (
-		<div className="kub-histories">
+		<ul className="kub-records">
 			{items.map((item) => {
 				const track = toQueueTrack(song, item);
-				const added = !!track && queue.some((entry) => entry.id === track.id);
+				const date = formatDateToYYYYMMDD(item.sungAt);
 				return (
-					<div key={item.id} className="kub-history-row">
-						<button className="kub-video-link" disabled={!track} onClick={() => onPlay(item)}>
-							<Play className="kub-play-icon" aria-hidden="true" />
-							<span>
-								<time dateTime={formatDateToYYYYMMDD(item.sungAt)}>{formatDateToYYYYMMDD(item.sungAt)}</time>
-								{item.priority === 7 && " · 추천"}
-								{item.is3dRendered === true && " · 3D"}
-								<small>
-									{!item.youtubeVideoId
-										? "등록된 영상이 없어요"
-										: !track
-											? "재생 구간 정보가 올바르지 않아요"
-											: item.memo || "영상 재생"}
-								</small>
+					<li key={item.id}>
+						<button className="kub-record-main" disabled={!track} onClick={() => onPlay(item)}>
+							<Play aria-hidden="true" />
+							<time dateTime={date} title={date}>
+								{formatSungDate(item.sungAt, true)}
+							</time>
+							<span className="kub-record-memo">
+								{!item.youtubeVideoId
+									? "등록된 영상이 없어요"
+									: !track
+										? "재생 구간 정보가 올바르지 않아요"
+										: item.memo || "영상 재생"}{" "}
+								{item.priority === starredPriority && (
+									<span className="kub-record-mark kub-record-star">
+										<Star aria-hidden="true" />
+										추천
+									</span>
+								)}{" "}
+								{item.is3dRendered === true && <span className="kub-record-mark kub-record-3d">3D</span>}
 							</span>
 						</button>
 						{track && (
 							<a
-								className="kub-history-external"
+								className="kub-record-action"
 								href={`https://www.youtube.com/watch?v=${track.videoId}&t=${Math.floor(track.start)}s`}
 								target="_blank"
 								rel="noopener noreferrer"
-								aria-label={`${song.title} · ${formatDateToYYYYMMDD(item.sungAt)} 영상 새 탭에서 열기`}
+								aria-label={`${song.title} · ${date} 영상 새 탭에서 열기`}
 								title="YouTube 새 탭에서 열기"
 							>
-								<ArrowUpRight size={18} aria-hidden="true" />
+								<ArrowUpRight aria-hidden="true" />
 							</a>
 						)}
-						<button
-							className="kub-history-add"
-							aria-label={`${formatDateToYYYYMMDD(item.sungAt)} 영상 ${added ? "대기열에서 제외" : "대기열에 담기"}`}
-							title={added ? "대기열에서 제외" : "대기열에 담기"}
-							aria-pressed={added}
-							disabled={!track}
-							onClick={() => {
-								if (!track) return;
-								if (added) remove(track.id);
-								else add(track);
-							}}
-						>
-							{added ? (
-								<>
-									<Check className="kub-history-check-icon" aria-hidden="true" />
-									<Minus className="kub-history-remove-icon" aria-hidden="true" />
-								</>
-							) : (
-								<Plus aria-hidden="true" />
-							)}
-						</button>
-					</div>
+						<QueueToggle track={track} label={date} />
+					</li>
 				);
 			})}
-		</div>
+		</ul>
 	);
 }
 
@@ -100,9 +112,12 @@ function HistoryDialog({
 	const [sort, setSort] = useState<HistorySort>("recommended");
 	const results = useMemo(() => {
 		const keyword = normalizeKeyword(query);
-		const filtered = items.filter((item) =>
-			normalizeKeyword(`${formatDateToYYYYMMDD(item.sungAt)} ${item.memo ?? ""}`).includes(keyword),
-		);
+		const filtered = items.filter((item) => {
+			const date = formatDateToYYYYMMDD(item.sungAt);
+			const [, month, day] = date.split("-").map(Number);
+			// 2026-12-01, 12. 1. 두 표기로 모두 찾는다.
+			return normalizeKeyword(`${date} ${month}. ${day}. ${item.memo ?? ""}`).includes(keyword);
+		});
 		if (sort === "recommended") return filtered;
 		return filtered.sort(
 			(a, b) => (new Date(a.sungAt).getTime() - new Date(b.sungAt).getTime()) * (sort === "oldest" ? 1 : -1),
@@ -163,22 +178,28 @@ function HistoryDialog({
 					<input
 						ref={searchRef}
 						type="search"
+						name="kub-history-search"
+						autoComplete="off"
 						aria-label="방송 날짜, 메모 검색"
 						placeholder="날짜, 메모 검색"
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
 					/>
 				</label>
-				<select
-					name="kub-history-sort"
-					aria-label="방송 기록 정렬"
-					value={sort}
-					onChange={(event) => setSort(event.target.value as HistorySort)}
-				>
-					<option value="recommended">추천순</option>
-					<option value="newest">최신순</option>
-					<option value="oldest">오래된순</option>
-				</select>
+				<span className="kub-select">
+					<select
+						className="kub-song-sort"
+						name="kub-history-sort"
+						aria-label="방송 기록 정렬"
+						value={sort}
+						onChange={(event) => setSort(event.target.value as HistorySort)}
+					>
+						<option value="recommended">추천순</option>
+						<option value="newest">최신순</option>
+						<option value="oldest">오래된순</option>
+					</select>
+					<ChevronDown aria-hidden="true" />
+				</span>
 			</div>
 			<p className="kub-history-count" role="status">
 				{results.length} / {items.length} 곡
@@ -201,15 +222,15 @@ function HistoryDialog({
 	);
 }
 
-export function SongHistory({ song }: { song: Song }) {
+export function SongHistory({ song, children }: { song: Song; children?: ReactNode }) {
 	const add = usePlayerStore((state) => state.add);
 	const [open, setOpen] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const histories = useMemo(
 		() =>
 			[...(song.song_histories ?? [])].sort((a, b) => {
-				if ((a.priority === 7) !== (b.priority === 7)) return a.priority === 7 ? -1 : 1;
-				return b.priority - a.priority || new Date(b.sungAt).getTime() - new Date(a.sungAt).getTime();
+				const starred = Number(b.priority === starredPriority) - Number(a.priority === starredPriority);
+				return starred || new Date(b.sungAt).getTime() - new Date(a.sungAt).getTime();
 			}),
 		[song.song_histories],
 	);
@@ -218,19 +239,24 @@ export function SongHistory({ song }: { song: Song }) {
 		if (track) add(track, true);
 	};
 	return (
-		<section className="kub-detail-section">
-			<h3>
-				<Music2 />
-				쿠비가 부른 영상
-			</h3>
-			{histories.length ? (
+		<section className="kub-song-records">
+			<header>
+				{histories.length ? (
+					<h3>
+						쿠비가 부른 영상 <small>{histories.length}</small>
+					</h3>
+				) : (
+					<p>아직 등록된 노래 영상이 없어요.</p>
+				)}
+				{children}
+			</header>
+			{histories.length > 0 && (
 				<HistoryItems song={song} items={histories.slice(0, previewLimit)} onPlay={play} />
-			) : (
-				<p>아직 등록된 노래 영상이 없어요.</p>
 			)}
 			{histories.length > previewLimit && (
 				<button ref={triggerRef} className="kub-history-more" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-					방송 기록 {histories.length}개 전체 보기 <Search aria-hidden="true" />
+					<Search aria-hidden="true" />
+					방송 기록 {histories.length}개 전체 보기
 				</button>
 			)}
 			{open && (

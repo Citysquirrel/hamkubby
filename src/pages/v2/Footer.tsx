@@ -24,7 +24,7 @@ export function Footer() {
 					<FaGithub aria-hidden="true" /> <span className="kub-footer-contact-label">GitHub</span>
 				</a>
 				<a className="kub-footer-icon-link" href="mailto:tok1324@naver.com" aria-label="이메일: tok1324@naver.com">
-					<Mail aria-hidden="true" /> <span className="kub-footer-contact-label">tok1324@naver.com</span>
+					<Mail aria-hidden="true" /> <span className="kub-footer-contact-label">E-mail</span>
 				</a>
 			</nav>
 		</footer>

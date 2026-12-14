@@ -31,6 +31,7 @@
 	--kub-pink: light-dark(#c76082, #e6a0ba);
 	--kub-pink-deep: light-dark(#99445f, #f4bbcf);
 	--kub-pink-soft: light-dark(#fbe9ef, #392330);
+	--kub-star: light-dark(#b07a0c, #f5d76e); /* 추천 영상 별표 */
 
 	/* 곡 분류 배지 */
 	--kub-tag-green-bg: light-dark(#d8f3dc, #153d28);
@@ -80,12 +81,20 @@
 	--kub-cut-corner: var(--kub-radius-control) 12px var(--kub-radius-control) var(--kub-radius-control); /* 주요 버튼·입력창: 오른쪽 위만 깎는다 */
 	--kub-cut-corner-filled: var(--kub-radius-control); /* 마우스 오버·포커스·선택 때 깎인 모서리를 채운다 */
 
+	/* 여백: 묶음 안 xs, 묶음 사이 md, 구역 사이 lg */
+	--kub-space-2xs: 4px;
+	--kub-space-xs: 8px;
+	--kub-space-sm: 12px;
+	--kub-space-md: 16px; /* 종이 안쪽 여백 */
+	--kub-space-lg: 24px;
+	--kub-space-xl: 32px;
+
 	/* 조작부 높이 */
 	--kub-control-sm: 32px; /* 작은 도구, 목록 옆 선택 상자 */
 	--kub-control-md: 36px; /* 보조 버튼 */
 	--kub-control-lg: 40px; /* 주요 버튼, 영상 검색 */
 	--kub-control-touch: 44px; /* 터치 기기 최소 크기 */
-	--kub-row-height: 84px; /* 노래 목록 한 줄 */
+	--kub-row-height: 56px; /* 노래 목록 한 줄 */
 
 	/* 그림자 */
 	--kub-shadow-menu: 0 6px 24px #0002;
@@ -109,22 +118,10 @@
 	--kub-page-width: 1280px;
 }
 
-/* 영상 히어로는 라이트 모드에서만 더 밝은 전용 색을 쓴다. */
-#kub-music-room[data-theme="light"] .kub-video-featured {
-	--kub-bg: #fff;
-	--kub-ink: #243b36;
-	--kub-muted: #5c716b;
-	--kub-line: #d8ebe4;
-	--kub-green: #268877;
-	--kub-green-deep: #216c5e;
-	--kub-green-soft: #ecfbf4;
-}
-
 /* 역할 색. 기본 색을 덮어쓰는 구역은 선택자에 함께 적어야 역할 색도 그 구역 색으로 바뀐다. */
 #kub-music-room,
 .kub-route-loading,
-.kub-toast,
-.kub-video-featured {
+.kub-toast {
 	--kub-border: 1px solid var(--kub-line);
 	--kub-action: var(--kub-green);
 	--kub-action-hover: light-dark(#22625f, #7bd3ce);

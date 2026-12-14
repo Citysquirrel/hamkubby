@@ -1,6 +1,11 @@
 import { Image } from "@chakra-ui/react";
 import { useEffect, useRef, useState } from "react";
 
+// 포인터가 가리키는 것을 가리지 않도록 오른쪽 아래로 비켜 따라오고, 누를 수 있는 요소 위에서는 작고 옅어진다.
+const controls = 'a, button, input, select, textarea, label, summary, [role="button"], [role="slider"], [role="tab"]';
+const resting = { x: 25, y: 25, scale: 1, opacity: "0.8" };
+const tucked = { x: 19, y: 21, scale: 0.6, opacity: "0.55" };
+
 const Cursor: React.FC = () => {
 	const cursorRef = useRef<HTMLImageElement>(null);
 
@@ -12,6 +17,8 @@ const Cursor: React.FC = () => {
 		targetY: 0,
 		currentX: 0, // 별의 현재 위치 (Lerp로 따라감)
 		currentY: 0,
+		pose: resting, // 포인터에서 비켜난 거리, 크기, 투명도
+		scale: 1, // 현재 크기
 		rotation: 0, // 현재 회전 각도
 		rotationSpeed: 0, // 현재 회전 속도 (움직임에 비례)
 		lastMoveTime: 0, // 마지막 움직임 시간 (멈춤 감지용)
@@ -38,7 +45,11 @@ const Cursor: React.FC = () => {
 
 		// 마우스 움직임 이벤트 리스너
 		const handleMouseMove = (e: MouseEvent) => {
-			const { clientX, clientY } = e;
+			const pose = e.target instanceof Element && e.target.closest(controls) ? tucked : resting;
+			const clientX = e.clientX + pose.x;
+			const clientY = e.clientY + pose.y;
+			if (cursorRef.current && pose !== coordsRef.current.pose) cursorRef.current.style.opacity = pose.opacity;
+			coordsRef.current.pose = pose;
 			if (!hasInteracted) {
 				hasInteracted = true;
 
@@ -49,7 +60,7 @@ const Cursor: React.FC = () => {
 
 				// 투명도를 올려 부드럽게 나타나게 함 (transition 효과 적용됨)
 				if (cursorRef.current) {
-					cursorRef.current.style.opacity = "0.8";
+					cursorRef.current.style.opacity = pose.opacity;
 				}
 			}
 			coordsRef.current.targetX = clientX;
@@ -102,11 +113,12 @@ const Cursor: React.FC = () => {
 			coordsRef.current.currentY = nextY;
 			coordsRef.current.rotation = nextRotation;
 			coordsRef.current.rotationSpeed = nextRotationSpeed;
+			coordsRef.current.scale += (coordsRef.current.pose.scale - coordsRef.current.scale) * 0.15;
 
 			// 4. 🔥 DOM 직접 업데이트
 			if (cursorRef.current) {
 				// translate3d를 사용하여 하드웨어 가속 유도
-				cursorRef.current.style.transform = `translate3d(-50%, -50%, 0) translate3d(${nextX}px, ${nextY}px, 0) rotate(${nextRotation}deg)`;
+				cursorRef.current.style.transform = `translate3d(-50%, -50%, 0) translate3d(${nextX}px, ${nextY}px, 0) rotate(${nextRotation}deg) scale(${coordsRef.current.scale})`;
 			}
 
 			// 다음 프레임 요청
@@ -149,7 +161,7 @@ const Cursor: React.FC = () => {
 
 		const handleMouseEnter = () => {
 			if (cursorRef.current) {
-				cursorRef.current.style.opacity = "0.8";
+				cursorRef.current.style.opacity = coordsRef.current.pose.opacity;
 			}
 
 			//? 새로 추가된 최적화 코드 시작

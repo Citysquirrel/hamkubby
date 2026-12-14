@@ -101,6 +101,7 @@ function VolumeControl({
 			<div className="kub-player-volume-popup">
 				<div className="kub-player-volume-slider">
 					<input
+						name="kub-player-volume"
 						aria-label="볼륨"
 						aria-orientation="vertical"
 						aria-valuetext={`${volume}%`}
@@ -542,6 +543,8 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 									}}
 								>
 									<input
+										name="kub-player-list-name"
+										autoComplete="off"
 										aria-label="새 저장 목록 이름"
 										placeholder="목록 이름"
 										maxLength={80}

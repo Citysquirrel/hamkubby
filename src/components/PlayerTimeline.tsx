@@ -37,7 +37,7 @@ export function PlayerTimeline({ track, duration, position, ready, segmentOnly, 
 			<button aria-pressed={zoomed} disabled={!canZoom} onClick={onToggleSegment}><Focus />구간만 보기</button>
 		</div>
 		<div className="kub-timeline-rail" data-has-end={track?.end != null}>
-			<input aria-label={zoomed ? "노래 구간 확대 탐색" : "전체 영상에서 노래 구간 탐색"}
+			<input name="kub-player-seek" aria-label={zoomed ? "노래 구간 확대 탐색" : "전체 영상에서 노래 구간 탐색"}
 				aria-valuetext={`원본 ${formatPlaybackTime(position)}, 노래 구간 ${formatPlaybackTime(elapsed)} / ${formatPlaybackTime(Math.max(0, end - start))}`}
 				type="range" min={minimum} max={Math.max(minimum + .1, maximum)} step={.1}
 				value={Math.max(minimum, Math.min(position, maximum))} disabled={disabled}

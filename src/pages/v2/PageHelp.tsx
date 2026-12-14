@@ -6,7 +6,7 @@ function SongbookHelp() {
 		<>
 			<ol>
 				<li>
-					<strong>검색</strong> — 곡명/가수/초성으로 찾기
+					<strong>검색</strong> — 곡명/가수/초성/메모로 찾기
 				</li>
 				<li>
 					<strong>신청</strong> — 제목 - 가수 복사 후, 원본 시트의 가격에 맞춰 미션 신청
@@ -16,7 +16,7 @@ function SongbookHelp() {
 				<span className="kub-tag kub-tag-green">쿠비 등록곡</span> 쿠비가 시트에 등록한 곡
 			</p>
 			<p>
-				<span className="kub-tag kub-tag-brown">추가 수록곡</span> 가창 기록을 바탕으로 추가한 곡
+				<span className="kub-tag kub-tag-brown">추가곡</span> 가창 기록을 바탕으로 추가한 곡
 			</p>
 			<p className="kub-keyboard-hint">아무 글자 키로 검색창 이동이 가능해요</p>
 			<a

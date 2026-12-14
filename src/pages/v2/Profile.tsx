@@ -1,4 +1,4 @@
-import { ProfileEffects } from "./Motifs";
+import { MusicStaff } from "./Motifs";
 
 const socials = [
 	{ label: "치지직", image: "chzzk.svg", href: "https://chzzk.naver.com/9351fb8417f73405c84e0846409e3263" },
@@ -33,7 +33,7 @@ export function Profile({
 }) {
 	return (
 		<section className="kub-hero" aria-label="햄쿠비 소개">
-			<ProfileEffects />
+			<MusicStaff />
 			<div className="kub-hero-copy">
 				<SocialLinks />
 			</div>

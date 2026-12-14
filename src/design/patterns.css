@@ -72,7 +72,7 @@
 
 /* 주요 버튼과 입력창: 오른쪽 위 모서리만 깎고, 마우스 오버·포커스·선택 때 다시 채운다.
    대상을 늘리려면 아래 두 목록에 같이 추가한다. 화면 CSS에서 이 요소들의 border-radius를 따로 정하지 않는다. */
-#kub-music-room :is(.kub-button, .kub-source, .kub-socials a, .kub-theme, .kub-original-link, .kub-summary-toggle, .kub-copy-icon, .kub-history-more, .kub-broadcast-trigger, .kub-feedback-submit, .kub-search, .kub-history-search, select, textarea, .kub-video-filter-fields input):not(.kub-player *) {
+#kub-music-room :is(.kub-button, .kub-socials a, .kub-theme, .kub-original-link, .kub-summary-toggle, .kub-copy-icon, .kub-history-more, .kub-broadcast-trigger, .kub-feedback-submit, .kub-search, .kub-history-search, select, textarea, .kub-video-filter-fields input):not(.kub-player *) {
 	border-radius: var(--kub-cut-corner);
 	transition:
 		border-radius var(--kub-shape) var(--kub-ease-out),
@@ -80,13 +80,13 @@
 		border-color var(--kub-base),
 		box-shadow var(--kub-base);
 }
-#kub-music-room :is(.kub-button, .kub-source, .kub-socials a, .kub-theme, .kub-original-link, .kub-summary-toggle, .kub-copy-icon, .kub-history-more, .kub-broadcast-trigger, .kub-feedback-submit, .kub-search, .kub-history-search, select, textarea, .kub-video-filter-fields input):not(.kub-player *):is(:hover:not(:disabled), :focus-visible, :focus-within, [aria-expanded="true"], [aria-pressed="true"]) {
+#kub-music-room :is(.kub-button, .kub-socials a, .kub-theme, .kub-original-link, .kub-summary-toggle, .kub-copy-icon, .kub-history-more, .kub-broadcast-trigger, .kub-feedback-submit, .kub-search, .kub-history-search, select, textarea, .kub-video-filter-fields input):not(.kub-player *):is(:hover:not(:disabled), :focus-visible, :focus-within, [aria-expanded="true"], [aria-pressed="true"]) {
 	border-radius: var(--kub-cut-corner-filled);
 }
 #kub-music-room :is(.kub-button, .kub-socials a, .kub-theme):hover {
 	border-color: var(--kub-sage);
 }
-#kub-music-room :is(.kub-button, .kub-source, .kub-socials a, .kub-theme):active {
+#kub-music-room :is(.kub-button, .kub-socials a, .kub-theme):active {
 	animation: kub-soft-press 0.3s ease-out;
 }
 @keyframes kub-soft-press {
@@ -258,8 +258,14 @@
 		height 400ms var(--kub-ease-out),
 		box-shadow var(--kub-base);
 }
-:root:has(#kub-music-room) .kub-toast:not([data-mounted]) {
-	--scale: 0.94;
+/* 라이브러리가 나타나기 직전의 높이를 재서 마우스를 올릴 때 쓴다. 크기 효과는 그 뒤에 시작해야 높이가 줄지 않는다. */
+:root:has(#kub-music-room) .kub-toast[data-mounted] {
+	animation: kub-toast-grow 520ms var(--kub-ease-spring);
+}
+@keyframes kub-toast-grow {
+	from {
+		scale: 0.94;
+	}
 }
 :root:has(#kub-music-room) .kub-toast[data-state="closed"] {
 	--scale: 0.96;
@@ -321,6 +327,7 @@
 @media (prefers-reduced-motion: reduce) {
 	:root:has(#kub-music-room) .kub-toast,
 	:root:has(#kub-music-room) .kub-toast[data-state="closed"] {
+		animation: none;
 		transition: opacity 200ms ease-out;
 	}
 }

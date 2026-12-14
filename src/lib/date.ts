@@ -17,3 +17,7 @@ export const formatDateToYYYYMMDD = (dateString?: string): string => {
 
 	return `${yyyy}-${mm}-${dd}`;
 };
+
+export function koreanDate(time: number): string {
+	return new Date(time + 9 * 3600000).toISOString().slice(0, 10);
+}

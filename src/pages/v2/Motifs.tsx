@@ -54,6 +54,9 @@ function GoblinFlame({ className = "" }: { className?: string }) {
 	);
 }
 
+const petalPath = "M72 74C58 62 47 43 52 28c3-11 14-12 20-4 7-9 18-6 21 5 5 16-9 35-21 45Z";
+const petalAngles = [0, 72, 144, 216, 288];
+
 function FrostFlower({ variant, offset }: { variant: "folded" | "rounded"; offset: { x: number; y: number } }) {
 	return (
 		<svg
@@ -64,9 +67,9 @@ function FrostFlower({ variant, offset }: { variant: "folded" | "rounded"; offse
 			focusable="false"
 		>
 			{variant === "rounded" ? (
-				Array.from({ length: 5 }, (_, index) => (
-					<g key={index} transform={`rotate(${index * 72} 72 74)`}>
-						<path d="M72 74C58 62 47 43 52 28c3-11 14-12 20-4 7-9 18-6 21 5 5 16-9 35-21 45Z" fill="currentColor" />
+				petalAngles.map((angle) => (
+					<g key={angle} transform={`rotate(${angle} 72 74)`}>
+						<path d={petalPath} fill="currentColor" />
 						<path
 							d="M72 62c-4-13-4-24 0-31"
 							stroke="var(--kub-bg)"
@@ -96,21 +99,39 @@ function FrostFlower({ variant, offset }: { variant: "folded" | "rounded"; offse
 	);
 }
 
-function FrostCurl() {
+const staffLines = [-14, -7, 0, 7, 14];
+const staffNotes = [
+	{ x: 60, y: 43, scale: 0.12, rotate: 8 },
+	{ x: 150, y: 29.5, scale: 0.14, rotate: -14 },
+	{ x: 230, y: 36, scale: 0.11, rotate: 20 },
+	{ x: 310, y: 17, scale: 0.13, rotate: 0 },
+];
+
+/** 히어로 배너에 흐르는 오선. 배경 꽃과 같은 꽃잎을 음표로 얹는다. */
+export function MusicStaff() {
 	return (
-		<svg className="kub-frost-curl" viewBox="0 0 480 200" fill="none" aria-hidden="true" focusable="false">
-			<path
-				d="M-30 143c92 37 113-92 206-55 40 16 40 61 12 66-28 5-40-31-14-39m-50 38c89 74 172-37 237-24 48 10 59 45 104 34"
-				stroke="currentColor"
-				strokeWidth="1.3"
-				strokeLinecap="round"
-			/>
-			<path
-				d="M-20 162c83 19 131-8 168-40m148 23c38-3 40-51 91-52 33-1 56 14 90 9"
-				stroke="currentColor"
-				strokeWidth=".8"
-				strokeLinecap="round"
-			/>
+		<svg
+			className="kub-staff"
+			viewBox="0 0 500 60"
+			preserveAspectRatio="xMinYMid slice"
+			fill="none"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<g stroke="currentColor" opacity=".26">
+				{staffLines.map((y) => (
+					<path key={y} transform={`translate(0 ${y})`} d="M0 32.7C40 35.5 78 37 116 37C230 37 315 23 429 23C454 23 478 23.6 500 24.7" />
+				))}
+			</g>
+			<g fill="currentColor" opacity=".5">
+				{staffNotes.map(({ x, y, scale, rotate }) => (
+					<g key={x} transform={`translate(${x} ${y}) rotate(${rotate}) scale(${scale}) translate(-72 -74)`}>
+						{petalAngles.map((angle) => (
+							<path key={angle} transform={`rotate(${angle} 72 74)`} d={petalPath} />
+						))}
+					</g>
+				))}
+			</g>
 		</svg>
 	);
 }
@@ -126,27 +147,11 @@ export function BackgroundEffects() {
 	return (
 		<div className="kub-background-effects" aria-hidden="true">
 			<div className="kub-frost-mist" />
-			<FrostCurl />
 			<div className="kub-frost-flowers">
 				{flowerOffsets.map((offset, index) => (
 					<FrostFlower key={index} variant="rounded" offset={offset} />
 				))}
 			</div>
-			<div className="kub-frost-motes">
-				<span />
-				<span />
-				<span />
-				<span />
-			</div>
 		</div>
 	);
 }
-
-export function ProfileEffects() {
-	return (
-		<div className="kub-ambient" aria-hidden="true">
-			<FrostCurl />
-		</div>
-	);
-}
-

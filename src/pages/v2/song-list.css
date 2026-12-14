@@ -1,0 +1,1165 @@
+/* 노래책 화면. 좁은 폭 배치는 아래쪽 @container에 모아 둔다.
+   글자와 아이콘은 종이 안쪽 여백(--sheet-pad) 선에 맞추고, 누를 때 보이는 바탕만 그 밖으로 번진다. */
+#kub-music-room .kub-songbook {
+	--sheet: color-mix(in srgb, var(--kub-bg) 60%, var(--kub-paper));
+	--sheet-pad: var(--kub-space-md);
+	--tag-width: 44px;
+	--title-x: calc(var(--sheet-pad) + var(--tag-width) + var(--kub-space-sm));
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) clamp(280px, 34%, 420px);
+	gap: var(--kub-space-lg);
+	align-items: start;
+}
+#kub-music-room .kub-songbook ul,
+#kub-music-room .kub-records {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+#kub-music-room :is(.kub-song-section, .kub-recent) {
+	min-width: 0;
+	border: var(--kub-border);
+	border-radius: var(--kub-radius-detail) 34px var(--kub-radius-detail) var(--kub-radius-detail);
+	background: var(--sheet);
+}
+#kub-music-room .kub-song-section {
+	outline: none;
+}
+
+/* 좁은 폭의 보기 전환 */
+#kub-music-room .kub-view-switch {
+	display: none;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--kub-space-2xs);
+	margin-bottom: var(--kub-space-sm);
+	padding: 5px;
+	border: var(--kub-border);
+	border-radius: var(--kub-radius-popover);
+	background: var(--sheet);
+}
+#kub-music-room .kub-view-switch button {
+	min-height: var(--kub-control-md);
+	border-radius: var(--kub-radius-control);
+	color: var(--kub-muted);
+	font-size: var(--kub-text-md);
+}
+#kub-music-room .kub-view-switch button:hover {
+	background: var(--kub-paper);
+	color: var(--kub-ink);
+}
+#kub-music-room .kub-view-switch button[aria-pressed="true"] {
+	background: var(--kub-selected-bg);
+	color: var(--kub-selected-ink);
+	font-weight: 700;
+}
+#kub-music-room .kub-view-switch small {
+	margin-left: 6px;
+	font-size: var(--kub-text-xs);
+	font-weight: 400;
+}
+
+/* 검색 줄 */
+#kub-music-room .kub-tools {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	display: flex;
+	gap: var(--kub-space-xs);
+	padding: var(--sheet-pad) var(--sheet-pad) var(--kub-space-xs);
+	border-radius: inherit;
+	border-bottom-right-radius: 0;
+	border-bottom-left-radius: 0;
+	background: var(--sheet);
+}
+#kub-music-room .kub-tools :is(.kub-search, .kub-song-sort, .kub-summary-toggle) {
+	height: 48px;
+	min-height: 0;
+}
+#kub-music-room .kub-tools .kub-search {
+	padding: 0 var(--kub-space-xs) 0 var(--kub-space-md);
+	border: 1.5px solid var(--kub-green);
+}
+#kub-music-room .kub-tools .kub-search input {
+	height: 100%;
+	font-size: var(--kub-text-xl);
+}
+#kub-music-room .kub-tools .kub-search input:focus-visible {
+	outline: none;
+}
+#kub-music-room .kub-tools :is(.kub-search-hint, .kub-song-total):last-child {
+	margin-right: var(--kub-space-xs);
+}
+#kub-music-room .kub-song-total {
+	flex-shrink: 0;
+	color: var(--kub-muted);
+	font-size: var(--kub-text-sm);
+}
+#kub-music-room .kub-select {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+#kub-music-room .kub-select select {
+	appearance: none;
+	cursor: pointer;
+}
+#kub-music-room .kub-select > svg {
+	position: absolute;
+	right: var(--kub-space-sm);
+	width: 14px;
+	height: 14px;
+	color: var(--kub-muted);
+	pointer-events: none;
+}
+#kub-music-room .kub-song-sort {
+	padding: 0 36px 0 14px;
+	border: var(--kub-border);
+	background: var(--kub-bg);
+	font-size: var(--kub-text-md);
+}
+#kub-music-room .kub-song-sort:hover {
+	border-color: var(--kub-hover-line);
+	background: var(--kub-hover-bg);
+}
+#kub-music-room .kub-tools .kub-summary-toggle {
+	justify-content: center;
+	width: 48px;
+	padding: 0;
+}
+#kub-music-room .kub-tools .kub-summary-toggle::after {
+	top: calc(100% + 6px);
+	bottom: auto;
+}
+
+/* 필터 */
+#kub-music-room .kub-song-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	padding: 0 var(--kub-space-xs) var(--kub-space-sm);
+}
+#kub-music-room .kub-song-filters > i {
+	flex-shrink: 0;
+	width: 1px;
+	height: 12px;
+	margin-inline: 5px;
+	background: var(--kub-line);
+}
+#kub-music-room :is(.kub-song-chip, .kub-song-select) {
+	flex-shrink: 0;
+	min-height: var(--kub-control-sm);
+	padding: 4px 8px;
+	border: 0;
+	border-radius: var(--kub-radius-pill);
+	background: none;
+	color: var(--kub-muted);
+	font-size: var(--kub-text-sm);
+	white-space: nowrap;
+}
+#kub-music-room .kub-song-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+#kub-music-room .kub-song-chip small {
+	font-size: var(--kub-text-2xs);
+	font-weight: 400;
+}
+#kub-music-room .kub-song-chip svg {
+	width: 14px;
+	height: 14px;
+}
+#kub-music-room .kub-song-filters .kub-song-select {
+	padding-right: 26px;
+}
+#kub-music-room .kub-song-filters .kub-select > svg {
+	right: 8px;
+}
+#kub-music-room :is(.kub-song-chip, .kub-song-select):hover {
+	background: var(--kub-paper);
+	color: var(--kub-ink);
+}
+#kub-music-room :is(.kub-song-chip[aria-pressed="true"], .kub-song-select[data-active="true"]) {
+	background: var(--kub-selected-bg);
+	box-shadow: inset 0 0 0 1px var(--kub-selected-line);
+	color: var(--kub-selected-ink);
+	font-weight: 700;
+}
+#kub-music-room :is(.kub-song-chip[aria-pressed="true"], .kub-song-select[data-active="true"]):hover {
+	background: var(--kub-selected-hover-bg);
+}
+#kub-music-room .kub-filter-reset {
+	justify-content: center;
+	width: var(--kub-control-sm);
+	padding: 0;
+}
+
+/* 추천 노래영상 */
+#kub-music-room .kub-featured {
+	border-top: var(--kub-border);
+	background: color-mix(in srgb, var(--kub-tag-amber-bg) 14%, var(--sheet));
+}
+#kub-music-room .kub-featured > header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: var(--kub-control-touch);
+	padding-inline: var(--sheet-pad) var(--kub-space-xs);
+}
+#kub-music-room .kub-featured h2 {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--kub-text-md);
+	font-weight: 700;
+}
+#kub-music-room .kub-ornament {
+	pointer-events: none;
+	user-select: none;
+}
+#kub-music-room .kub-ornament > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+#kub-music-room .kub-featured-flower {
+	width: 24px;
+	height: 24px;
+}
+#kub-music-room :is(.kub-song-star, .kub-record-star) > svg {
+	width: 14px;
+	height: 14px;
+	color: var(--kub-star);
+	fill: color-mix(in srgb, var(--kub-star) 45%, var(--kub-tag-amber-bg));
+}
+#kub-music-room .kub-featured > header button {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: var(--kub-control-sm);
+	padding-inline: var(--kub-space-xs);
+	border-radius: var(--kub-radius-control);
+	color: var(--kub-muted);
+	font-size: var(--kub-text-sm);
+}
+#kub-music-room .kub-featured > header button:hover {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
+#kub-music-room .kub-featured > header button svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* 곡 한 줄 */
+#kub-music-room .kub-songbook .kub-list {
+	border-top: var(--kub-border);
+}
+#kub-music-room .kub-featured > .kub-list {
+	border-top-color: color-mix(in srgb, var(--kub-line) 60%, transparent);
+}
+#kub-music-room .kub-song {
+	border-bottom: var(--kub-border);
+}
+#kub-music-room .kub-featured .kub-song:last-child {
+	border-bottom: 0;
+}
+#kub-music-room .kub-song[data-open="true"] {
+	position: relative;
+	background: var(--kub-bg);
+}
+#kub-music-room .kub-song[data-open="true"]::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	z-index: 1; /* 줄 hover 배경 위에 그린다 */
+	width: 3px;
+	background: var(--kub-selected-line);
+	pointer-events: none;
+}
+/* 펼친 곡에 거는 매듭 책갈피 */
+#kub-music-room .kub-song-knot {
+	position: absolute;
+	z-index: 2;
+	top: var(--kub-space-xs);
+	right: -16px;
+	width: 30px;
+	height: 53px;
+}
+#kub-music-room .kub-song-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--kub-space-2xs);
+	min-height: var(--kub-row-height);
+	padding-inline: var(--sheet-pad) 6px;
+}
+#kub-music-room .kub-song-row:hover {
+	background: var(--kub-paper);
+}
+/* 펼친 곡은 줄에만 선택 색을 깔아 아래 내용과 나눈다. */
+#kub-music-room .kub-song[data-open="true"] .kub-song-row {
+	background: var(--kub-selected-bg);
+}
+#kub-music-room .kub-song[data-open="true"] .kub-song-row:hover {
+	background: var(--kub-selected-hover-bg);
+}
+#kub-music-room .kub-song-main {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: minmax(var(--tag-width), max-content) minmax(0, 1fr);
+	align-items: center;
+	gap: var(--kub-space-sm);
+	padding-block: 6px;
+	text-align: left;
+}
+/* 줄 전체를 누를 수 있게 넓힌다. 재생·복사 버튼은 이 위에 올린다. */
+#kub-music-room .kub-song-main::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+#kub-music-room .kub-song-main:focus-visible {
+	outline: none;
+}
+#kub-music-room .kub-song-main:focus-visible::after {
+	outline: 2px solid var(--kub-focus);
+	outline-offset: -2px;
+}
+#kub-music-room .kub-song-main > .kub-tag {
+	padding: 1px 0;
+	box-shadow: none;
+	font-size: var(--kub-text-xs);
+	font-weight: 700;
+	text-align: center;
+}
+#kub-music-room .kub-song-info {
+	min-width: 0;
+	display: grid;
+	grid-template-columns: fit-content(calc(100% - 100px)) minmax(0, 1fr);
+	align-items: center;
+	column-gap: var(--kub-space-xs);
+}
+#kub-music-room .kub-song-name {
+	font-size: var(--kub-text-xl);
+	font-weight: 700;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+	word-break: keep-all;
+}
+#kub-music-room :is(.kub-song-name:not(:has(+ .kub-song-memo)), .kub-song-artist) {
+	grid-column: 1 / -1;
+}
+#kub-music-room .kub-song-artist {
+	color: var(--kub-muted);
+	font-size: var(--kub-text-sm);
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+#kub-music-room .kub-song-artist .kub-song-genre {
+	margin-right: 6px;
+	background: none;
+	font-size: var(--kub-text-xs);
+}
+#kub-music-room .kub-song-memo {
+	border-radius: 3px var(--kub-radius-control) var(--kub-radius-control);
+	background: color-mix(in srgb, var(--kub-brown) 10%, var(--kub-bg));
+	color: var(--kub-muted);
+	font-size: var(--kub-text-xs);
+	line-height: 1.5;
+}
+#kub-music-room .kub-song-row .kub-song-memo {
+	justify-self: start;
+	min-width: 0;
+	max-width: min(260px, 100%);
+	overflow: hidden;
+	padding: 1px var(--kub-space-xs);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* 펼치면 줄였던 메모를 그 자리에서 다 보여준다. */
+#kub-music-room .kub-song[data-open="true"] .kub-song-row .kub-song-memo {
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+#kub-music-room .kub-song-mark {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	margin-left: 6px;
+	vertical-align: -2px;
+}
+#kub-music-room .kub-song-mark img {
+	width: 18px;
+	height: 18px;
+	object-fit: contain;
+	image-rendering: pixelated;
+}
+#kub-music-room :is(.kub-song-mark > span, .kub-recent-date) {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	left: 0;
+	z-index: 2;
+	width: max-content;
+	padding: 4px 8px;
+	border: var(--kub-border);
+	border-radius: var(--kub-radius-chip);
+	background: var(--kub-bg);
+	color: var(--kub-ink);
+	font-size: var(--kub-text-2xs);
+	font-weight: 400;
+	pointer-events: none;
+	visibility: hidden;
+}
+#kub-music-room :is(.kub-song-mark:hover > span, .kub-recent-video:is(:hover, :focus-visible) .kub-recent-date) {
+	visibility: visible;
+}
+#kub-music-room .kub-song-last {
+	flex-shrink: 0;
+	width: 64px;
+	margin-inline: var(--kub-space-2xs);
+	font-size: var(--kub-text-sm);
+	line-height: 1.4;
+	text-align: right;
+	white-space: nowrap;
+}
+#kub-music-room .kub-song-last small {
+	display: block;
+	color: var(--kub-muted);
+	font-size: var(--kub-text-xs);
+}
+#kub-music-room :is(.kub-copy-icon, .kub-song-play) {
+	position: relative;
+	z-index: 1;
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: var(--kub-control-md);
+	height: var(--kub-control-md);
+	border-radius: var(--kub-radius-control);
+	color: var(--kub-muted);
+}
+#kub-music-room .kub-song-play {
+	color: var(--kub-green);
+}
+#kub-music-room :is(.kub-copy-icon, .kub-song-play):hover {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
+#kub-music-room .kub-copy-icon > span {
+	display: none;
+	white-space: nowrap;
+}
+/* 펼친 줄에서는 글자가 있는 복사 버튼이 된다. */
+#kub-music-room .kub-song[data-open="true"] .kub-copy-icon {
+	width: auto;
+	min-width: 126px;
+	margin-right: 10px;
+	padding-inline: var(--kub-space-sm);
+	background: var(--kub-action);
+	color: var(--kub-on-action);
+	font-size: var(--kub-text-sm);
+	font-weight: 700;
+}
+#kub-music-room .kub-song[data-open="true"] .kub-copy-icon:hover {
+	background: var(--kub-action-hover);
+}
+#kub-music-room .kub-song[data-open="true"] .kub-copy-icon > span {
+	display: inline;
+}
+
+/* 간단히 보기: 태그, 곡명, 가수와 복사 버튼만 남긴다. */
+#kub-music-room .kub-song-section[data-summary="true"] {
+	--kub-row-height: var(--kub-control-touch);
+}
+#kub-music-room
+	[data-summary="true"]
+	:is(.kub-song-row .kub-song-memo, .kub-song-last, .kub-song-mark, .kub-song-genre) {
+	display: none;
+}
+#kub-music-room [data-summary="true"] .kub-song-info {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 var(--kub-space-xs);
+}
+#kub-music-room .kub-song-section[data-summary="true"] .kub-song-row :is(.kub-copy-icon, .kub-song-play) {
+	height: var(--kub-control-sm);
+}
+
+/* 펼친 곡 상세 */
+#kub-music-room .kub-song-detail {
+	display: grid;
+	grid-template-rows: 1fr;
+	animation: kub-song-unfold 0.24s var(--kub-ease-out);
+}
+#kub-music-room .kub-song-detail > div {
+	min-width: 0;
+	min-height: 0;
+	overflow: clip;
+	overflow-clip-margin: 34px;
+	padding: var(--kub-space-sm) var(--sheet-pad) var(--kub-space-md) var(--title-x);
+}
+@keyframes kub-song-unfold {
+	from {
+		grid-template-rows: 0fr;
+		opacity: 0;
+	}
+}
+#kub-music-room[data-effects="false"] .kub-song-detail {
+	animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	#kub-music-room .kub-song-detail {
+		animation: none;
+	}
+}
+#kub-music-room .kub-song-detail .kub-song-memo {
+	width: fit-content;
+	max-width: 100%;
+	margin-bottom: var(--kub-space-sm);
+	padding: 4px var(--kub-space-sm);
+	font-size: var(--kub-text-sm);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+#kub-music-room .kub-copy-fallback {
+	display: block;
+	margin-bottom: var(--kub-space-md);
+	color: var(--kub-muted);
+	font-size: var(--kub-text-sm);
+}
+#kub-music-room .kub-copy-fallback textarea {
+	width: 100%;
+	margin-top: var(--kub-space-xs);
+	padding: var(--kub-space-xs) var(--kub-space-sm);
+	border: var(--kub-border);
+	background: var(--kub-bg);
+	color: var(--kub-ink);
+	font-size: var(--kub-text-md);
+	resize: vertical;
+}
+#kub-music-room .kub-song-records > header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--kub-space-sm);
+}
+#kub-music-room .kub-song-records h3 {
+	font-size: var(--kub-text-sm);
+	font-weight: 700;
+}
+#kub-music-room .kub-song-records h3 small {
+	margin-left: 2px;
+	color: var(--kub-green);
+	font-size: inherit;
+}
+#kub-music-room .kub-song-records header p {
+	color: var(--kub-muted);
+	font-size: var(--kub-text-sm);
+}
+#kub-music-room .kub-lyrics-links {
+	display: flex;
+	align-items: center;
+	margin-right: calc(var(--kub-space-xs) * -1);
+}
+#kub-music-room .kub-lyrics-links :is(a, button) {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: var(--kub-control-sm);
+	height: var(--kub-control-sm);
+	border-radius: var(--kub-radius-control);
+	color: var(--kub-green-deep);
+	font-size: var(--kub-text-sm);
+}
+#kub-music-room .kub-lyrics-links button {
+	padding-inline: var(--kub-space-xs);
+}
+#kub-music-room .kub-lyrics-links :is(a, button):hover {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
+#kub-music-room .kub-lyrics-links svg {
+	width: 15px;
+	height: 15px;
+}
+
+/* 영상 기록 한 줄 */
+#kub-music-room .kub-songbook .kub-records {
+	margin: var(--kub-space-2xs) calc(var(--kub-space-xs) * -1) 0;
+}
+#kub-music-room .kub-history-results .kub-records {
+	margin: 0;
+}
+/* 날짜 칸은 목록에서 가장 긴 날짜에 맞춰 모든 줄이 같은 폭을 쓴다. */
+#kub-music-room .kub-records {
+	display: grid;
+	grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content;
+}
+#kub-music-room .kub-records > li {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: subgrid;
+	align-items: center;
+}
+#kub-music-room .kub-record-main {
+	grid-area: 1 / 1 / 2 / 4;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: subgrid;
+	align-items: baseline;
+	min-height: var(--kub-control-md);
+	padding: 8px;
+	border-radius: var(--kub-radius-control);
+	font-size: var(--kub-text-sm);
+	line-height: 1.5;
+	text-align: left;
+}
+#kub-music-room .kub-record-main > svg {
+	align-self: start;
+	width: 14px;
+	height: 14px;
+	margin-top: 3px;
+	color: var(--kub-green);
+}
+#kub-music-room .kub-record-main time {
+	margin: 0 var(--kub-space-md) 0 var(--kub-space-xs);
+	color: var(--kub-muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+#kub-music-room .kub-record-memo {
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+#kub-music-room .kub-record-mark {
+	margin-left: var(--kub-space-2xs);
+	color: var(--kub-muted);
+	font-size: var(--kub-text-xs);
+	white-space: nowrap;
+}
+#kub-music-room .kub-record-star {
+	color: var(--kub-star);
+}
+#kub-music-room .kub-record-3d {
+	color: var(--kub-tag-purple-ink);
+	font-weight: 700;
+}
+#kub-music-room .kub-record-star > svg {
+	display: inline;
+	width: 12px;
+	height: 12px;
+	margin-right: 3px;
+	vertical-align: -2px;
+}
+#kub-music-room .kub-record-main:hover:not(:disabled) {
+	background: var(--kub-hover-bg);
+}
+#kub-music-room .kub-record-main:hover:not(:disabled) > svg {
+	fill: currentColor;
+}
+#kub-music-room .kub-records :is(a, button):focus-visible {
+	outline-offset: -2px;
+}
+#kub-music-room .kub-record-main:disabled {
+	color: var(--kub-muted);
+	cursor: default;
+}
+#kub-music-room .kub-record-main:disabled > svg {
+	opacity: 0.4;
+}
+#kub-music-room .kub-records > li > :is(.kub-record-action, .kub-history-add) {
+	grid-area: 1 / 5;
+	display: grid;
+	place-items: center;
+	width: var(--kub-control-sm);
+	height: var(--kub-control-sm);
+	border-radius: var(--kub-radius-control);
+	color: var(--kub-muted);
+}
+#kub-music-room .kub-records > li > .kub-record-action {
+	grid-column: 4;
+}
+#kub-music-room .kub-records :is(.kub-record-action, .kub-history-add) > svg {
+	width: 16px;
+	height: 16px;
+}
+#kub-music-room .kub-records > li > :is(.kub-record-action, .kub-history-add):hover:not(:disabled) {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
+#kub-music-room .kub-songbook .kub-history-add[aria-pressed="true"],
+#kub-music-room .kub-records .kub-history-add[aria-pressed="true"] {
+	background: var(--kub-selected-bg);
+	color: var(--kub-selected-ink);
+}
+#kub-music-room .kub-history-more {
+	display: flex;
+	align-items: center;
+	gap: var(--kub-space-xs);
+	min-height: var(--kub-control-md);
+	margin: var(--kub-space-2xs) calc(var(--kub-space-xs) * -1) -8px;
+	padding-inline: var(--kub-space-xs);
+	color: var(--kub-green);
+	font-size: var(--kub-text-sm);
+}
+#kub-music-room .kub-history-more:hover {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
+#kub-music-room .kub-history-more svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* 목록 끝과 상태 */
+#kub-music-room .kub-browse-all {
+	width: 100%;
+	height: 48px;
+	border-radius: 0 0 var(--kub-radius-detail) var(--kub-radius-detail);
+	color: var(--kub-green-deep);
+	font-size: var(--kub-text-md);
+	font-weight: 700;
+}
+#kub-music-room .kub-browse-all:hover {
+	background: var(--kub-hover-bg);
+}
+#kub-music-room .kub-song-section > .kub-pagination {
+	padding: var(--kub-space-sm) var(--sheet-pad);
+}
+#kub-music-room .kub-song-section > .kub-loading {
+	padding: 0 var(--sheet-pad) var(--kub-space-md);
+}
+#kub-music-room .kub-song-section > .kub-data-feedback {
+	margin: 0 var(--sheet-pad) var(--kub-space-md);
+}
+
+/* 최근 부른 노래 */
+#kub-music-room .kub-recent {
+	position: sticky;
+	top: var(--kub-space-md);
+}
+#kub-music-room .kub-recent-scroll {
+	height: min(780px, calc(100dvh - 34px));
+	overflow-y: auto;
+	padding: var(--sheet-pad) var(--sheet-pad) var(--kub-space-xl);
+	mask: linear-gradient(#000 calc(100% - 28px), transparent); /* 아래로 더 있다는 표시 */
+	scrollbar-color: color-mix(in srgb, var(--kub-muted) 35%, transparent) transparent;
+	scrollbar-width: thin;
+}
+#kub-music-room .kub-recent h2 {
+	font-size: var(--kub-text-2xl);
+	font-weight: 700;
+	line-height: 1.4;
+}
+#kub-music-room .kub-recent section {
+	margin-top: var(--kub-space-lg);
+}
+#kub-music-room .kub-recent h2 + section {
+	margin-top: var(--kub-space-sm);
+}
+#kub-music-room .kub-recent-video {
+	display: flex;
+	align-items: center;
+	gap: var(--kub-space-sm);
+	margin: 0 -6px var(--kub-space-2xs);
+	padding: 6px;
+	border-radius: var(--kub-radius-popover);
+	font-size: var(--kub-text-sm);
+	line-height: 1.4;
+}
+#kub-music-room div.kub-recent-video {
+	padding-block: 2px;
+}
+#kub-music-room a.kub-recent-video:hover {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
+#kub-music-room .kub-recent-video > span:last-child {
+	min-width: 0;
+}
+#kub-music-room .kub-recent-video time {
+	position: relative;
+	display: block;
+	width: fit-content;
+	color: var(--kub-green-deep);
+	font-weight: 700;
+}
+#kub-music-room .kub-recent-video .kub-recent-date {
+	bottom: calc(100% + 2px);
+	font-size: var(--kub-text-xs);
+}
+/* 그림이 없는 방송은 위쪽에 자리가 없어 날짜 옆에 띄운다. */
+#kub-music-room div.kub-recent-video .kub-recent-date {
+	bottom: 50%;
+	left: calc(100% + var(--kub-space-xs));
+	translate: 0 50%;
+}
+#kub-music-room .kub-recent-video time + span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+#kub-music-room .kub-recent-thumbnail {
+	flex-shrink: 0;
+	display: grid;
+	place-items: center;
+	width: 104px;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border-radius: var(--kub-radius-control);
+	background: var(--kub-line);
+	color: var(--kub-muted);
+}
+#kub-music-room .kub-recent-thumbnail img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+}
+#kub-music-room .kub-recent li {
+	display: flex;
+	align-items: center;
+	margin-inline: calc(var(--kub-space-xs) * -1);
+	border-radius: var(--kub-radius-control);
+}
+#kub-music-room .kub-recent li:hover {
+	background: var(--kub-hover-bg);
+}
+#kub-music-room .kub-recent-song {
+	flex: 1;
+	min-width: 0;
+	min-height: var(--kub-control-sm);
+	overflow: hidden;
+	padding: 4px var(--kub-space-xs);
+	font-size: var(--kub-text-md);
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+#kub-music-room .kub-recent-song:hover {
+	color: var(--kub-hover-ink);
+}
+#kub-music-room .kub-recent-song small {
+	margin-left: 6px;
+	color: var(--kub-muted);
+	font-size: var(--kub-text-xs);
+}
+#kub-music-room .kub-recent li > :is(.kub-recent-play, .kub-history-add) {
+	flex-shrink: 0;
+	display: grid;
+	place-items: center;
+	width: var(--kub-control-sm);
+	height: var(--kub-control-sm);
+	border-radius: var(--kub-radius-control);
+}
+#kub-music-room .kub-recent-play {
+	color: var(--kub-green);
+}
+#kub-music-room .kub-recent li > :is(.kub-recent-play, .kub-history-add) > svg {
+	width: 16px;
+	height: 16px;
+}
+#kub-music-room .kub-recent li > :is(.kub-recent-play, .kub-history-add):hover {
+	background: var(--kub-selected-hover-bg);
+	color: var(--kub-hover-ink);
+}
+/* 마우스를 쓰는 기기에서는 가리킨 곡에만 대기열 버튼을 보여준다. 이미 담은 곡은 늘 보인다. */
+@media (hover: hover) {
+	#kub-music-room .kub-recent .kub-history-add {
+		transition: opacity var(--kub-fast);
+	}
+	#kub-music-room .kub-recent li:not(:hover, :focus-within) .kub-history-add:not([aria-pressed="true"]) {
+		opacity: 0;
+	}
+}
+#kub-music-room .kub-recent :is(button, a):focus-visible {
+	outline-offset: -2px;
+}
+#kub-music-room .kub-recent-more {
+	min-height: var(--kub-control-sm);
+	margin-left: calc(var(--kub-space-xs) * -1);
+	padding-inline: var(--kub-space-xs);
+	border-radius: var(--kub-radius-control);
+	color: var(--kub-green);
+	font-size: var(--kub-text-sm);
+}
+#kub-music-room .kub-recent-more:hover {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
+#kub-music-room .kub-recent-scroll > .kub-recent-more {
+	width: 100%;
+	min-height: var(--kub-control-lg);
+	margin: var(--kub-space-md) 0 0;
+	border: var(--kub-border);
+}
+#kub-music-room .kub-recent-empty {
+	margin-top: var(--kub-space-sm);
+	color: var(--kub-muted);
+	font-size: var(--kub-text-md);
+}
+
+/* 좌우 배치가 빠듯한 폭 */
+@container (max-width: 1200px) {
+	#kub-music-room .kub-song-filters .kub-song-chip small {
+		display: none;
+	}
+}
+@container (max-width: 1110px) {
+	#kub-music-room .kub-song-filters {
+		padding-inline: 6px;
+	}
+	#kub-music-room .kub-song-filters > i {
+		margin-inline: 2px;
+	}
+	#kub-music-room :is(.kub-song-chip, .kub-song-select) {
+		padding-inline: 6px;
+		font-size: var(--kub-text-xs);
+	}
+}
+@container (max-width: 1100px) {
+	#kub-music-room .kub-songbook {
+		--sheet-pad: var(--kub-space-sm);
+		gap: var(--kub-space-md);
+	}
+	#kub-music-room .kub-song-knot {
+		right: -15px;
+		width: 24px;
+		height: 43px;
+	}
+	#kub-music-room .kub-recent-thumbnail {
+		width: 88px;
+	}
+}
+
+/* 노래책과 최근 부른 노래를 번갈아 보는 폭 */
+@container (max-width: 919px) {
+	#kub-music-room .kub-songbook {
+		--sheet-pad: var(--kub-space-md);
+		display: block;
+	}
+	#kub-music-room .kub-view-switch {
+		display: grid;
+	}
+	#kub-music-room .kub-songbook[data-view="list"] > .kub-recent,
+	#kub-music-room .kub-songbook[data-view="recent"] > .kub-song-section {
+		display: none;
+	}
+	#kub-music-room .kub-recent {
+		position: static;
+	}
+	#kub-music-room .kub-recent-scroll {
+		height: auto;
+		padding-bottom: var(--sheet-pad);
+		mask: none;
+	}
+	#kub-music-room .kub-recent h2 {
+		display: none;
+	}
+	#kub-music-room .kub-recent h2 + section {
+		margin-top: 0;
+	}
+	#kub-music-room .kub-recent-thumbnail {
+		width: 112px;
+	}
+	#kub-music-room .kub-song-filters {
+		padding-inline: var(--kub-space-xs);
+	}
+	#kub-music-room :is(.kub-song-chip, .kub-song-select) {
+		padding-inline: 8px;
+		font-size: var(--kub-text-sm);
+	}
+}
+
+/* 필터가 한 줄에 겨우 들어가는 구간 */
+@container (min-width: 620px) and (max-width: 700px) {
+	#kub-music-room :is(.kub-song-chip, .kub-song-select) {
+		padding-inline: 6px;
+		font-size: var(--kub-text-xs);
+	}
+}
+@container (min-width: 920px) and (max-width: 990px) {
+	#kub-music-room .kub-song-filters {
+		gap: 0;
+		padding-inline: 5px;
+	}
+	#kub-music-room .kub-song-filters > i {
+		margin-inline: 1px;
+	}
+	#kub-music-room :is(.kub-song-chip, .kub-song-select) {
+		padding-inline: 5px;
+	}
+	#kub-music-room .kub-song-filters .kub-song-select {
+		padding-right: 22px;
+	}
+	#kub-music-room .kub-song-filters .kub-select > svg {
+		right: 5px;
+	}
+}
+
+/* 휴대폰 폭 */
+@container (max-width: 619px) {
+	#kub-music-room .kub-songbook {
+		--sheet-pad: var(--kub-space-sm);
+		--tag-width: 40px;
+	}
+	#kub-music-room .kub-tools {
+		gap: 6px;
+	}
+	#kub-music-room .kub-tools :is(.kub-search, .kub-song-sort, .kub-summary-toggle) {
+		height: var(--kub-control-touch);
+	}
+	#kub-music-room .kub-tools .kub-search {
+		gap: var(--kub-space-xs);
+		padding: 0 6px 0 var(--kub-space-sm);
+	}
+	#kub-music-room .kub-tools .kub-search-hint {
+		display: none;
+	}
+	#kub-music-room .kub-tools .kub-song-sort {
+		width: 96px;
+		padding: 0 26px 0 10px;
+		font-size: var(--kub-text-sm);
+		text-overflow: ellipsis;
+	}
+	#kub-music-room .kub-tools .kub-select > svg {
+		right: 9px;
+	}
+	#kub-music-room .kub-tools .kub-summary-toggle {
+		width: var(--kub-control-touch);
+	}
+	#kub-music-room .kub-song-filters {
+		padding-inline: 4px;
+	}
+	#kub-music-room .kub-song-section:not([data-summary="true"]) {
+		--kub-row-height: 60px;
+	}
+	#kub-music-room .kub-featured .kub-song:nth-child(n + 4),
+	#kub-music-room .kub-featured .kub-song-last {
+		display: none;
+	}
+	#kub-music-room .kub-featured .kub-song:nth-child(3) {
+		border-bottom: 0;
+	}
+	#kub-music-room .kub-song-row {
+		padding-right: 2px;
+	}
+	#kub-music-room .kub-song-main {
+		gap: 10px;
+		padding-block: var(--kub-space-xs);
+	}
+	#kub-music-room .kub-song-main > .kub-tag {
+		font-size: var(--kub-text-2xs);
+	}
+	#kub-music-room .kub-song-last {
+		width: 50px;
+		margin-inline: 0;
+	}
+	#kub-music-room .kub-song-last small > span {
+		display: none;
+	}
+	#kub-music-room .kub-song-info {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px var(--kub-space-xs);
+	}
+	#kub-music-room .kub-song-section:not([data-summary="true"]) .kub-song-name {
+		flex: 0 0 100%;
+	}
+	#kub-music-room .kub-song-artist {
+		order: 1;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	#kub-music-room .kub-song-row .kub-song-memo {
+		order: 2;
+		max-width: 100%;
+	}
+	#kub-music-room .kub-song[data-open="true"] .kub-copy-icon {
+		min-width: 76px;
+	}
+	/* 매듭이 크게 흔들려도 화면이 옆으로 밀리지 않게 한다. */
+	#kub-music-room .kub-main {
+		overflow-x: clip;
+	}
+	#kub-music-room .kub-song-knot {
+		right: -13px;
+		width: 22px;
+		height: 39px;
+	}
+	#kub-music-room .kub-song .kub-copy-icon > span > span {
+		display: none;
+	}
+	#kub-music-room .kub-song-detail > div {
+		padding: var(--kub-space-xs) var(--sheet-pad) var(--kub-space-sm);
+	}
+	#kub-music-room .kub-record-main time {
+		margin-right: var(--kub-space-sm);
+	}
+}
+
+@media (hover: none) {
+	#kub-music-room .kub-tools .kub-summary-toggle::after {
+		display: none;
+	}
+}
+@media (pointer: coarse) {
+	#kub-music-room :is(.kub-copy-icon, .kub-song-play) {
+		width: 40px;
+		height: var(--kub-control-touch);
+	}
+	#kub-music-room .kub-song[data-open="true"] .kub-copy-icon {
+		height: var(--kub-control-md);
+	}
+	/* 보이는 크기를 줄인 버튼도 누르는 범위는 44px로 둔다. */
+	#kub-music-room .kub-song-row :is(.kub-copy-icon, .kub-song-play)::before {
+		content: "";
+		position: absolute;
+		inset: 50% 0 auto;
+		height: var(--kub-control-touch);
+		translate: 0 -50%;
+	}
+	#kub-music-room .kub-lyrics-links :is(a, button),
+	#kub-music-room .kub-records > li > :is(.kub-record-action, .kub-history-add),
+	#kub-music-room .kub-recent li > :is(.kub-recent-play, .kub-history-add) {
+		min-width: 40px;
+		height: var(--kub-control-touch);
+	}
+	#kub-music-room :is(.kub-record-main, .kub-history-more, .kub-recent-more) {
+		min-height: var(--kub-control-touch);
+	}
+	#kub-music-room .kub-record-main {
+		padding-block: 12px;
+	}
+	/* 손가락으로 미는 기기에서는 필터를 한 줄로 두고 옆으로 넘긴다. */
+	@container (max-width: 619px) {
+		#kub-music-room .kub-song-filters {
+			flex-wrap: nowrap;
+			padding-right: 36px;
+			overflow-x: auto;
+			scrollbar-width: none;
+			mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+		}
+		/* 옆으로 넘기지 않아도 보이게 맨 앞에 둔다. */
+		#kub-music-room .kub-cover-chip {
+			order: -1;
+		}
+		#kub-music-room :is(.kub-song-chip, .kub-song-select) {
+			min-height: var(--kub-control-md);
+		}
+	}
+}
+

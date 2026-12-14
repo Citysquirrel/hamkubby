@@ -54,8 +54,8 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 24px;
-	min-height: 96px;
-	padding: 16px;
+	min-height: 57px;
+	padding: 8px;
 	border-bottom: 1px solid var(--kub-line);
 }
 .kub-loading-row > div {
@@ -69,7 +69,7 @@
 }
 .kub-loading-row > div span:first-child {
 	width: 80%;
-	margin-bottom: 12px;
+	margin-bottom: 8px;
 }
 .kub-loading-row > div span:last-child {
 	width: 45%;
