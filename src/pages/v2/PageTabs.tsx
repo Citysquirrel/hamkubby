@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
+import { songSheetUrl } from "../../lib/songbook";
 import { getRecentYoutubeUploadLabel, youtubeVideosQueryOptions } from "../../lib/youtube";
 
 export function PageTabs() {
@@ -42,7 +43,7 @@ export function PageTabs() {
 			<a
 				className="kub-original-link"
 				aria-label="원본 노래책 열기"
-				href="https://docs.google.com/spreadsheets/d/1KcU5pDIiE6rsiTzbSj5-OEF2pzEKbBkPSgjNT2pq2KE"
+				href={songSheetUrl}
 				target="_blank"
 				rel="noopener noreferrer"
 			>

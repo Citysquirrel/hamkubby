@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MessageSquare, X } from "lucide-react";
 import { FEEDBACK_API_URL, FEEDBACK_SITE_KEY, FEEDBACK_SOURCE_SITE } from "../../config/feedback";
 import { loadTurnstile, type Turnstile } from "../../lib/turnstile";
+import { usePageScrollLock } from "../../hooks/usePageScrollLock";
 import "./feedback.css";
 
 type FeedbackCategory = "bug" | "suggestion" | "missing" | "other";
@@ -38,17 +39,15 @@ function FeedbackDialog({
 		setWidgetVersion((value) => value + 1);
 	};
 
+	usePageScrollLock();
 	useEffect(() => {
 		mountedRef.current = true;
 		const dialog = dialogRef.current;
-		const overflow = document.body.style.overflow;
 		dialog?.showModal();
-		document.body.style.overflow = "hidden";
 		return () => {
 			mountedRef.current = false;
 			requestRef.current?.abort();
 			dialog?.close();
-			document.body.style.overflow = overflow;
 		};
 	}, []);
 

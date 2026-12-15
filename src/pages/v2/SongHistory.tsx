@@ -6,6 +6,7 @@ import { normalizeKeyword } from "../../lib/search";
 import { formatSungDate, starredPriority } from "../../lib/songbook";
 import { usePlayerStore } from "../../store/usePlayerStore";
 import { toQueueTrack, type QueueTrack } from "../../lib/player";
+import { usePageScrollLock } from "../../hooks/usePageScrollLock";
 
 const previewLimit = 5;
 type HistorySort = "recommended" | "newest" | "oldest";
@@ -124,16 +125,12 @@ function HistoryDialog({
 		);
 	}, [items, query, sort]);
 
+	usePageScrollLock();
 	useEffect(() => {
 		const dialog = dialogRef.current;
-		const overflow = document.body.style.overflow;
 		dialog?.showModal();
 		searchRef.current?.focus();
-		document.body.style.overflow = "hidden";
-		return () => {
-			dialog?.close();
-			document.body.style.overflow = overflow;
-		};
+		return () => dialog?.close();
 	}, []);
 
 	return (

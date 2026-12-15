@@ -371,16 +371,6 @@
 	height: 15px;
 	flex-shrink: 0;
 }
-#kub-music-room .kub-help {
-	border-bottom: var(--kub-border);
-	background: var(--kub-brown-soft);
-	padding: 17px 30px;
-	font-size: var(--kub-text-md);
-	color: var(--kub-muted);
-}
-#kub-music-room .kub-help p + p {
-	margin-top: 5px;
-}
 @container (max-width:780px) {
 	#kub-music-room .kub-main {
 		padding: 20px;
@@ -426,9 +416,6 @@
 	}
 	#kub-music-room .kub-footer {
 		padding: 14px 16px;
-	}
-	#kub-music-room .kub-help {
-		padding: 15px 16px;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
@@ -631,7 +618,7 @@
 	min-height: 100dvh;
 	font-family: var(--font-line-seed);
 }
-#kub-music-room :is(.kub-top, .kub-main, .kub-footer, .kub-help) {
+#kub-music-room :is(.kub-top, .kub-main, .kub-footer) {
 	max-width: var(--kub-page-width);
 	margin-inline: auto;
 }
@@ -993,51 +980,117 @@
 	margin-left: 0;
 	color: var(--kub-green);
 }
-#kub-music-room .kub-help h2 {
-	font-size: var(--kub-text-3xl);
-	margin-bottom: 12px;
-	color: var(--kub-ink);
+/* 이용 안내 창: 화면에 보이는 표시를 왼쪽에 그대로 두고 뜻을 한 줄로 붙인다. */
+#kub-music-room .kub-help-dialog {
+	width: min(400px, calc(100vw - 24px));
+	max-width: none;
+	padding: var(--kub-space-lg);
+	font-size: var(--kub-text-md);
+	line-height: 1.55;
+	word-break: keep-all;
 }
-#kub-music-room .kub-help-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	margin-bottom: 12px;
-}
-#kub-music-room .kub-help-header h2 {
-	margin-bottom: 0;
+#kub-music-room .kub-help-dialog[open] {
+	display: grid;
+	gap: var(--kub-space-md);
 }
 #kub-music-room .kub-help-close {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	flex-shrink: 0;
-	min-height: var(--kub-control-md);
-	padding: 6px 8px;
-	border-radius: var(--kub-radius-chip);
-	font-size: var(--kub-text-sm);
+	width: var(--kub-control-touch);
+	height: var(--kub-control-touch);
+	margin: calc(var(--kub-space-sm) * -1) calc(var(--kub-space-sm) * -1) 0 0;
 }
-#kub-music-room .kub-help-close:hover {
-	background: var(--kub-bg);
-	color: var(--kub-ink);
+#kub-music-room .kub-help-steps h3 {
+	margin-bottom: var(--kub-space-xs);
+	font-size: var(--kub-text-md);
+	font-weight: 700;
 }
-#kub-music-room .kub-help :is(ol, ul) {
-	padding-left: 22px;
-	margin: 0 0 12px;
+#kub-music-room .kub-help-steps ol {
+	display: grid;
+	gap: var(--kub-space-2xs);
+	counter-reset: kub-help-step;
 }
-#kub-music-room .kub-help ul {
-	list-style: disc;
+#kub-music-room .kub-help-steps li {
+	position: relative;
+	padding-left: 20px;
+	counter-increment: kub-help-step;
 }
-#kub-music-room .kub-help li + li {
-	margin-top: 5px;
-}
-#kub-music-room .kub-help > a {
-	display: inline-block;
-	margin-top: 14px;
+#kub-music-room .kub-help-steps li::before {
+	content: counter(kub-help-step);
+	position: absolute;
+	left: 0;
 	color: var(--kub-green-deep);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+#kub-music-room .kub-help-steps a {
+	color: var(--kub-green-deep);
+	font-weight: 700;
 	text-decoration: underline;
 	text-underline-offset: 3px;
+}
+#kub-music-room .kub-help-steps a:hover {
+	color: var(--kub-hover-ink);
+	text-decoration-thickness: 2px;
+}
+#kub-music-room .kub-help-legend {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: var(--kub-space-sm) var(--kub-space-md);
+	align-items: center;
+	padding-top: var(--kub-space-md);
+	border-top: var(--kub-border);
+}
+#kub-music-room .kub-help-steps + .kub-help-legend {
+	margin-top: var(--kub-space-2xs);
+}
+#kub-music-room .kub-help-legend > div {
+	display: contents;
+}
+#kub-music-room .kub-help-legend > [data-wide="true"] {
+	display: grid;
+	grid-column: 1 / -1;
+	gap: 6px;
+}
+#kub-music-room .kub-help-legend dt {
+	display: flex;
+	align-items: center;
+}
+#kub-music-room .kub-help-legend dd {
+	color: var(--kub-muted);
+}
+#kub-music-room .kub-help-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--kub-space-2xs);
+}
+#kub-music-room .kub-help-legend .kub-tag {
+	padding: 1px 6px;
+	box-shadow: none;
+	font-size: var(--kub-text-xs);
+	font-weight: 700;
+}
+#kub-music-room .kub-help-glyphs {
+	display: flex;
+	gap: var(--kub-space-xs);
+}
+#kub-music-room .kub-help-glyph {
+	display: inline-block;
+	width: 18px;
+	height: 18px;
+	margin-inline: 2px;
+	color: var(--kub-muted);
+	vertical-align: -4px;
+	object-fit: contain;
+	image-rendering: pixelated;
+}
+#kub-music-room .kub-help-legend dt .kub-help-glyph {
+	margin-inline: 0;
+}
+#kub-music-room .kub-help-star {
+	color: var(--kub-star);
+	fill: var(--kub-star);
+}
+#kub-music-room .kub-help-play {
+	color: var(--kub-green);
 }
 #kub-music-room .kub-search-heading {
 	display: flex;
@@ -1453,8 +1506,4 @@
 }
 #kub-music-room button.kub-video-link:not(:disabled):hover {
 	background: var(--kub-hover-bg);
-}
-#kub-music-room .kub-help > a:hover {
-	color: var(--kub-hover-ink);
-	text-decoration-thickness: 2px;
 }

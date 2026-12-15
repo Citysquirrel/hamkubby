@@ -73,6 +73,7 @@ export function filterAndSortSongs(data: Song[], filters: SongFilters, sort: Sor
 }
 
 export const starredPriority = 7;
+export const songSheetUrl = "https://docs.google.com/spreadsheets/d/1KcU5pDIiE6rsiTzbSj5-OEF2pzEKbBkPSgjNT2pq2KE";
 export const coverPattern = /cover|커버/i;
 
 // 정식 커버 영상은 별표 기록의 메모에 Cover·커버라고 적혀 있다.

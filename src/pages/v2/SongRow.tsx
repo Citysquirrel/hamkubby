@@ -8,7 +8,8 @@ import { Lyrics } from "./Lyrics";
 import { SongKnot } from "./Ornament";
 import { SongHistory } from "./SongHistory";
 
-const tones: Record<string, string> = {
+// 태그와 장르의 색. 이용 안내의 범례도 같은 색을 쓴다.
+export const tagTones: Record<string, string> = {
 	"K-POP": "blue",
 	"J-POP": "purple",
 	POP: "pink",
@@ -124,7 +125,7 @@ export function SongRow({
 			{open && <SongKnot nudge={knotSwing} />}
 			<div className="kub-song-row">
 				<button className="kub-song-main" aria-label={label.filter(Boolean).join(" · ")} aria-expanded={open} onClick={onToggle}>
-					<span className={`kub-tag kub-tag-${tones[kind] ?? "brown"}`}>{kind}</span>
+					<span className={`kub-tag kub-tag-${tagTones[kind] ?? "brown"}`}>{kind}</span>
 					<span className="kub-song-info">
 						<span className="kub-song-name">
 							<Highlight text={song.title} query={query} />
@@ -149,7 +150,7 @@ export function SongRow({
 							</span>
 						)}
 						<span className="kub-song-artist">
-							{song.genre && <span className={`kub-song-genre kub-tag-${tones[song.genre] ?? "brown"}`}>{song.genre}</span>}
+							{song.genre && <span className={`kub-song-genre kub-tag-${tagTones[song.genre] ?? "brown"}`}>{song.genre}</span>}
 							<Highlight text={song.artist} query={query} />
 						</span>
 					</span>

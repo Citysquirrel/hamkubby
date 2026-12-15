@@ -128,11 +128,10 @@ export function PageShell({
 							<button
 								className="kub-help-toggle"
 								ref={helpTriggerRef}
-								aria-expanded={help}
-								aria-controls="kub-help"
-								onClick={() => setHelp(!help)}
+								aria-haspopup="dialog"
+								onClick={() => setHelp(true)}
 							>
-								{help ? "안내 접기" : "이용 안내"}
+								이용 안내
 							</button>
 							{cursorAvailable && (
 								<button
@@ -155,13 +154,14 @@ export function PageShell({
 						</nav>
 					</header>
 					<PageTabs />
-					<PageHelp
-						open={help}
-						onClose={() => {
-							setHelp(false);
-							helpTriggerRef.current?.focus({ preventScroll: true });
-						}}
-					/>
+					{help && (
+						<PageHelp
+							onClose={() => {
+								setHelp(false);
+								helpTriggerRef.current?.focus({ preventScroll: true });
+							}}
+						/>
+					)}
 					<main className="kub-main">
 						<Profile portrait={portrait} onPortraitError={handlePortraitError} />
 						{children}
