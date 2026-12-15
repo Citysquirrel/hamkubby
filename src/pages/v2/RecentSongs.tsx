@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type UIEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import type { Song } from "../../config/types";
@@ -12,6 +12,13 @@ import { VideoImage } from "./VideoImage";
 
 const broadcastStep = 6;
 const songLimit = 4;
+const fadeSize = 28;
+
+// 위로 지나간 내용이 있을 때만 위쪽을 흐리게 한다. 맨 위에서는 제목이 흐려지지 않는다.
+function fadeTop(event: UIEvent<HTMLDivElement>) {
+	const element = event.currentTarget;
+	element.style.setProperty("--kub-recent-fade-top", `${Math.min(element.scrollTop, fadeSize)}px`);
+}
 
 export function RecentSongs({
 	broadcasts,
@@ -28,7 +35,7 @@ export function RecentSongs({
 
 	return (
 		<aside className="kub-recent" aria-labelledby="kub-recent-title">
-			<div className="kub-recent-scroll">
+			<div className="kub-recent-scroll" onScroll={fadeTop}>
 				<h2 id="kub-recent-title">최근 부른 노래</h2>
 				{!broadcasts.length && <p className="kub-recent-empty">아직 등록된 가창 기록이 없어요.</p>}
 				{broadcasts.slice(0, limit).map((broadcast) => {

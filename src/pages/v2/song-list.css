@@ -764,7 +764,8 @@
 	height: min(780px, calc(100dvh - 34px));
 	overflow-y: auto;
 	padding: var(--sheet-pad) var(--sheet-pad) var(--kub-space-xl);
-	mask: linear-gradient(#000 calc(100% - 28px), transparent); /* 아래로 더 있다는 표시 */
+	--kub-recent-fade-top: 0px; /* 스크롤한 만큼 RecentSongs가 늘린다(최대 28px) */
+	mask: linear-gradient(transparent, #000 var(--kub-recent-fade-top), #000 calc(100% - 28px), transparent); /* 위아래로 더 있다는 표시 */
 	scrollbar-color: color-mix(in srgb, var(--kub-muted) 35%, transparent) transparent;
 	scrollbar-width: thin;
 }

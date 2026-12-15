@@ -8,7 +8,8 @@ import { coverPattern, findCover, isCoverKeyword } from "./songbook";
 
 export interface YoutubeVideo {
 	id: string;
-	channel: "main" | "replay" | "other"; // other: 노래책 기록에만 있는 영상
+	// listella·external: 노래책 기록이 가리키는 다른 채널 영상. other: 서버 정보가 아직 없는 그 영상
+	channel: "main" | "replay" | "listella" | "external" | "other";
 	title: string;
 	thumbnailUrl: string;
 	publishedAt: string;
@@ -53,19 +54,18 @@ async function requestYoutube(path: string, signal: AbortSignal): Promise<unknow
 	}
 }
 
-export async function getAllYoutubeVideos(signal: AbortSignal): Promise<YoutubeVideo[]> {
-	const result = (await requestYoutube("videos", signal)) as YoutubeVideoList | null;
-	if (
-		!result ||
-		!Array.isArray(result.items) ||
-		!Number.isInteger(result.total) ||
-		result.total < 0 ||
-		result.items.length !== result.total ||
-		!result.items.every(
+function isYoutubeVideoList(result: YoutubeVideoList | null, channels: YoutubeVideo["channel"][]): result is YoutubeVideoList {
+	return (
+		!!result &&
+		Array.isArray(result.items) &&
+		Number.isInteger(result.total) &&
+		result.total >= 0 &&
+		result.items.length === result.total &&
+		result.items.every(
 			(video) =>
 				video &&
 				/^[\w-]{11}$/.test(video.id) &&
-				["main", "replay"].includes(video.channel) &&
+				channels.includes(video.channel) &&
 				typeof video.title === "string" &&
 				typeof video.thumbnailUrl === "string" &&
 				typeof video.duration === "string" &&
@@ -75,7 +75,12 @@ export async function getAllYoutubeVideos(signal: AbortSignal): Promise<YoutubeV
 				video.categories.every((category) => typeof category === "string") &&
 				(video.viewCount == null || (typeof video.viewCount === "string" && /^\d{1,20}$/.test(video.viewCount))),
 		)
-	) {
+	);
+}
+
+export async function getAllYoutubeVideos(signal: AbortSignal): Promise<YoutubeVideo[]> {
+	const result = (await requestYoutube("videos", signal)) as YoutubeVideoList | null;
+	if (!isYoutubeVideoList(result, ["main", "replay"])) {
 		throw new Error("전체 영상 목록을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
 	}
 	if (new Set(result.items.map((video) => video.id)).size !== result.total) {
@@ -90,6 +95,36 @@ export const youtubeVideosQueryOptions = queryOptions({
 	staleTime: 60000,
 	retry: 1,
 });
+
+// 노래책 기록이 가리키는 다른 채널 영상. 실패하면 노래책 기록만으로 카드를 만든다.
+export const linkedYoutubeVideosQueryOptions = queryOptions({
+	queryKey: ["youtube-videos", "linked"],
+	queryFn: async ({ signal }) => {
+		const result = (await requestYoutube("linked-videos", signal)) as YoutubeVideoList | null;
+		if (!isYoutubeVideoList(result, ["listella", "external"])) throw new Error("다른 채널 영상 정보를 확인하지 못했어요.");
+		return result.items;
+	},
+	staleTime: 300000,
+	retry: false,
+});
+
+const weekdays = "일월화수목금토";
+const compactCount = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
+
+// 다시보기는 제목 앞 [YY.MM.DD]를 떼고 방송일을, 나머지는 공개일을 쓴다. 올해가 아니면 연도를 붙인다.
+export function youtubeCardInfo(video: YoutubeVideo, now = Date.now()) {
+	const broadcast = youtubeBroadcastDate(video.title);
+	const date = broadcast ?? koreanDate(Date.parse(video.publishedAt));
+	const [year, month, day] = date.split("-").map(Number);
+	const yearLabel = String(year) === koreanDate(now).slice(0, 4) ? "" : `${year}. `;
+	const weekday = weekdays[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+	return {
+		title: broadcast ? video.title.trimStart().replace(/^\[[\d.]+\]\s*/, "") || video.title : video.title,
+		date,
+		dateLabel: broadcast ? `${yearLabel}${month}. ${day}. (${weekday}) 방송` : `${yearLabel}${month}. ${day}. 공개`,
+		views: video.viewCount == null ? null : `조회수 ${compactCount.format(Number(video.viewCount))}회`,
+	};
+}
 
 export function youtubeBroadcastDate(title: string): string | null {
 	const match = /^\[(\d{2})\.(\d{2})\.(\d{2})\]/.exec(title.trimStart());
@@ -161,8 +196,9 @@ export const fullCoverVideoIds = (videos: YoutubeVideo[]) =>
 	new Set(videos.filter((video) => isCoverVideo(video) && !isShortCover(video)).map((video) => video.id));
 
 // 본채널 커버 영상에, 다른 채널에 올라가 영상 목록에 없는 노래책의 커버 기록을 더한다.
-export function collectCoverVideos(videos: YoutubeVideo[], songs: Song[]): YoutubeVideo[] {
-	const listed = new Map(videos.map((video) => [video.id, video]));
+// linked(다른 채널 영상 정보)가 있으면 그 제목·길이·조회수를 쓰고, 없으면 노래책 기록으로 카드를 만든다.
+export function collectCoverVideos(videos: YoutubeVideo[], songs: Song[], linked: YoutubeVideo[] = []): YoutubeVideo[] {
+	const listed = new Map([...videos, ...linked].map((video) => [video.id, video]));
 	const covers = new Map(videos.filter(isCoverVideo).map((video) => [video.id, video]));
 	const songsByVideo = new Map<string, { songs: Song[]; sungAt: string }>();
 	for (const song of songs) {

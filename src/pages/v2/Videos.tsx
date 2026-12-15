@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Film, LoaderCircle, Play, RotateCcw, Search, X } from "lucide-react";
+import { Film, LoaderCircle, Play, RotateCcw, Search, X } from "lucide-react";
 import {
 	collectCoverVideos,
 	formatYoutubeDuration,
 	filterAndSortYoutubeVideos,
 	isShortCover,
-	youtubeBroadcastDate,
+	linkedYoutubeVideosQueryOptions,
+	youtubeCardInfo,
 	youtubeDateRange,
 	youtubeVideoDate,
 	youtubeSorts,
@@ -32,19 +33,19 @@ const emptyFilters: YoutubeFilters = {
 	broadcastFrom: "",
 	broadcastTo: "",
 };
-const publishedDate = new Intl.DateTimeFormat("ko-KR", {
-	timeZone: "Asia/Seoul",
-	year: "numeric",
-	month: "2-digit",
-	day: "2-digit",
-});
 const channels = [
 	{ value: "", label: "전체 영상" },
 	{ value: "main", label: "본채널" },
 	{ value: "replay", label: "다시보기" },
 	{ value: "cover", label: "커버곡" },
 ] as const;
-const channelNames = { main: "메인채널", replay: "다시보기", other: "커버곡" };
+const channelNames: Record<YoutubeVideo["channel"], string> = {
+	main: "본채널",
+	replay: "다시보기",
+	listella: "리스텔라 공식",
+	external: "외부 채널",
+	other: "다른 채널",
+};
 
 const noTracks: QueueTrack[] = [];
 const heroVideoCount = 5;
@@ -52,70 +53,64 @@ const heroVideoCount = 5;
 function VideoCard({
 	video,
 	tracks,
-	historiesLoading,
+	now,
+	direct,
 }: {
 	video: YoutubeVideo;
 	tracks: QueueTrack[];
-	historiesLoading: boolean;
+	now: number;
+	direct: boolean;
 }) {
 	const url = `https://www.youtube.com/watch?v=${video.id}`;
 	const duration = formatYoutubeDuration(video.duration);
-	const broadcastDate = youtubeBroadcastDate(video.title);
+	const info = youtubeCardInfo(video, now);
 	return (
 		<article className="kub-video-card">
-			<a
-				className="kub-video-thumbnail"
-				href={url}
-				target="_blank"
-				rel="noopener noreferrer"
-				aria-label={`${video.title} YouTube에서 열기`}
-			>
-				<VideoImage src={video.thumbnailUrl} />
-				<span className="kub-video-play">
-					<Play size={21} fill="currentColor" aria-hidden="true" />
-				</span>
-				{video.viewCount != null && (
-					<p className="kub-video-views">조회수 {BigInt(video.viewCount).toLocaleString("ko-KR")}회</p>
-				)}
-				{duration && <span className="kub-video-duration">{duration}</span>}
-			</a>
-			<div className="kub-video-card-body">
-				<div className="kub-video-meta">
-					<span data-channel={video.channel}>{channelNames[video.channel]}</span>
-					<time dateTime={video.publishedAt}>{publishedDate.format(new Date(video.publishedAt))}</time>
+			<div className="kub-video-frame">
+				<a
+					className="kub-video-thumbnail"
+					href={url}
+					target="_blank"
+					rel="noopener noreferrer"
+					aria-label={`${video.title} YouTube에서 열기`}
+				>
+					<VideoImage src={video.thumbnailUrl} />
+					<span className="kub-video-play">
+						<Play size={21} fill="currentColor" aria-hidden="true" />
+					</span>
+					{duration && <span className="kub-video-duration">{duration}</span>}
+				</a>
+				<VideoSongs tracks={tracks} videoTitle={video.title} direct={direct} />
+			</div>
+			<h2>
+				<a href={url} target="_blank" rel="noopener noreferrer" title={video.title}>
+					{info.title}
+				</a>
+			</h2>
+			<p className="kub-video-meta">
+				<span data-channel={video.channel}>{channelNames[video.channel]}</span>
+				<time dateTime={info.date}>{info.dateLabel}</time>
+				{info.views && <span>{info.views}</span>}
+			</p>
+			{/* 카테고리 제공 시 복원
+			{video.categories.length > 0 && (
+				<div className="kub-video-tags">
+					{video.categories.map((category) => (
+						<span className="kub-tag kub-tag-green" key={category}>
+							{category}
+						</span>
+					))}
 				</div>
-				<h2>
-					<a href={url} target="_blank" rel="noopener noreferrer" title={video.title}>
-						{video.title}
-					</a>
-				</h2>
-				{/* {broadcastDate && (
-					<p className="kub-video-broadcast-date">
-						방송 <time dateTime={broadcastDate}>{broadcastDate.replaceAll("-", ".")}</time>
-					</p>
-				)} */}
-				{/* 카테고리 제공 시 복원
-				{video.categories.length > 0 && (
-					<div className="kub-video-tags">
-						{video.categories.map((category) => (
-							<span className="kub-tag kub-tag-green" key={category}>
-								{category}
-							</span>
-						))}
-					</div>
-				)} */}
-				<VideoSongs tracks={tracks} loading={historiesLoading} videoTitle={video.title} />
-				{/* <div className="kub-video-actions">
+			)} */}
+			{/* <div className="kub-video-actions">
 				<a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${video.title} YouTube에서 열기`}>YouTube에서 보기 <ArrowUpRight size={15} /></a>
 			</div> */}
-			</div>
 		</article>
 	);
 }
 
 export default function Videos() {
 	const songs = useSongDataStore((state) => state.data);
-	const historiesLoading = useSongDataStore((state) => state.isSongDataLoading);
 	const tracksByVideo = useMemo(() => {
 		const grouped = new Map<string, QueueTrack[]>();
 		const seen = new Set<string>();
@@ -175,9 +170,10 @@ export default function Videos() {
 	}, []);
 	const videos = useQuery(youtubeVideosQueryOptions);
 	const coverOnly = filters.channel === "cover";
+	const linked = useQuery({ ...linkedYoutubeVideosQueryOptions, enabled: coverOnly });
 	const searchable = useMemo(
-		() => (coverOnly ? collectCoverVideos(videos.data ?? [], songs) : (videos.data ?? [])),
-		[coverOnly, videos.data, songs],
+		() => (coverOnly ? collectCoverVideos(videos.data ?? [], songs, linked.data) : (videos.data ?? [])),
+		[coverOnly, videos.data, songs, linked.data],
 	);
 	const videoSearch = useMemo(() => createYoutubeSearch(searchable), [searchable]);
 	const filteredVideos = useMemo(
@@ -277,7 +273,8 @@ export default function Videos() {
 			key={video.id}
 			video={video}
 			tracks={tracksByVideo.get(video.id) ?? noTracks}
-			historiesLoading={historiesLoading}
+			now={now}
+			direct={coverOnly}
 		/>
 	);
 	const sortSelect = (
@@ -452,7 +449,7 @@ export default function Videos() {
 						<h3>날짜 범위를 확인해 주세요.</h3>
 						<p>{broadcastValidation}</p>
 					</div>
-				) : videos.isPending || (videos.isFetching && !data) ? (
+				) : videos.isPending || (videos.isFetching && !data) || (coverOnly && linked.isLoading) ? (
 					<>
 						<p className="kub-video-hint" role="status">
 							전체 영상 목록을 불러오고 있어요.
