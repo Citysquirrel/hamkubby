@@ -1,6 +1,5 @@
 import "./design/tokens.css";
 import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
 import { AppProvider } from "./providers/AppProvider.tsx";
 import { Toaster } from "./components/ui/toaster.tsx";
 import { lazy, Suspense } from "react";

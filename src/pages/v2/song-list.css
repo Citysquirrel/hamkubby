@@ -177,6 +177,10 @@
 #kub-music-room .kub-song-filters .kub-select > svg {
 	right: 8px;
 }
+/* 바로 위 검색 줄(sticky)이 바깥 외곽선 윗부분을 덮고 칩 간격도 2px라, 이 줄의 포커스 표시는 테두리 안쪽에 그린다. */
+#kub-music-room .kub-song-filters :is(button, select):focus-visible {
+	outline-offset: -2px;
+}
 #kub-music-room :is(.kub-song-chip, .kub-song-select):hover {
 	background: var(--kub-paper);
 	color: var(--kub-ink);

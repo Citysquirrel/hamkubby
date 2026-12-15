@@ -1,12 +1,13 @@
-import AdminPanel from "@pages/obs/AdminPanel";
-import OverlayScreen from "@pages/obs/OverlayScreen";
+import type { ComponentType } from "react";
 import { createBrowserRouter, Navigate, redirect } from "react-router-dom";
-import App from "./App";
 import { generateRoomId, isValidRoomId } from "./lib/generate";
-import SongBook from "./pages/SongBook";
-import DockPanel from "./pages/obs/DockPanel";
-import NowPlayingWidgetScreen from "./pages/obs/NowPlayingWidgetScreen";
 import { v2Routes } from "./router-v2";
+
+// 구버전·OBS 화면은 그 주소로 들어올 때만 불러온다. 첫 로딩 동안 OBS 화면에 아무것도 띄우지 않는다.
+const page = (load: () => Promise<{ default: ComponentType }>) => ({
+	HydrateFallback: () => null,
+	lazy: async () => ({ Component: (await load()).default }),
+});
 
 const findLastManagedRoom = () => {
 	for (let i = 0; i < localStorage.length; i++) {
@@ -33,8 +34,8 @@ export const router = createBrowserRouter([
 	...v2Routes,
 	{
 		path: "/old",
-		element: <App />,
-		children: [{ index: true, element: <SongBook /> }],
+		...page(() => import("./App")),
+		children: [{ index: true, ...page(() => import("./pages/SongBook")) }],
 	},
 	{
 		path: "/obs",
@@ -51,19 +52,19 @@ export const router = createBrowserRouter([
 					}
 					return null;
 				},
-				element: <AdminPanel />,
+				...page(() => import("@pages/obs/AdminPanel")),
 			},
 			{
 				path: "overlay/:roomId",
-				element: <OverlayScreen />,
+				...page(() => import("@pages/obs/OverlayScreen")),
 			},
 			{
 				path: "nowplaying/:roomId",
-				element: <NowPlayingWidgetScreen />,
+				...page(() => import("./pages/obs/NowPlayingWidgetScreen")),
 			},
 			{
 				path: "dock/:roomId",
-				element: <DockPanel />,
+				...page(() => import("./pages/obs/DockPanel")),
 			},
 			{
 				path: "*",

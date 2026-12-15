@@ -1,0 +1,7 @@
+# Cloudflare Pages 응답 헤더. 이름에 내용 해시가 붙은 빌드 결과물만 1년 동안 다시 확인하지 않는다.
+# 내용이 바뀌면 파일 이름도 바뀌므로 같은 이름은 항상 같은 내용이다. HTML, 글꼴, 그림은 기본값(매번 확인) 그대로 둔다.
+# 없는 파일 주소에 index.html이 1년 캐시로 나가지 않도록 두 폴더에 404.html을 둔다(404는 캐시하지 않음).
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/chunks/*
+  Cache-Control: public, max-age=31536000, immutable
