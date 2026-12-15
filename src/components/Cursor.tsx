@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 // 포인터가 가리키는 것을 가리지 않도록 오른쪽 아래로 비켜 따라오고, 누를 수 있는 요소 위에서는 작고 옅어진다.
 const controls = 'a, button, input, select, textarea, label, summary, [role="button"], [role="slider"], [role="tab"]';
 const resting = { x: 25, y: 25, scale: 1, opacity: "0.8" };
-const tucked = { x: 19, y: 21, scale: 0.6, opacity: "0.55" };
+const tucked = { x: 19, y: 21, scale: 0.8, opacity: "0.65" };
 
 const Cursor: React.FC = () => {
 	const cursorRef = useRef<HTMLImageElement>(null);

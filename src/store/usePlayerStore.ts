@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { appendTracks, isQueueTrack, moveTrack, type QueueTrack, type SavedPlaylist } from "../lib/player";
+import { toaster } from "../components/ui/toaster";
+import { appendTracks, isQueueTrack, moveTrack, uniqueListName, type QueueTrack, type SavedPlaylist } from "../lib/player";
 import { readStoredValue, writeStoredValue } from "../lib/storage";
 
 type Repeat = "off" | "one" | "all";
@@ -21,9 +22,9 @@ interface PlayerState extends PersistedPlayer {
 	revision: number;
 	visited: string[];
 	back: string[];
-	notice: string;
-	undoList: SavedPlaylist | null;
 	add: (track: QueueTrack, play?: boolean) => void;
+	addAll: (tracks: QueueTrack[], message: string) => void;
+	clear: () => void;
 	select: (id: string) => void;
 	next: (automatic?: boolean) => void;
 	previous: () => void;
@@ -32,9 +33,8 @@ interface PlayerState extends PersistedPlayer {
 	show: () => void;
 	close: () => void;
 	saveList: (name: string, id?: string) => string | null;
-	renameList: (id: string, name: string) => void;
+	renameList: (id: string, name: string) => string;
 	deleteList: (id: string) => void;
-	restoreList: () => void;
 	editList: (id: string, trackId: string, offset?: number) => void;
 	useList: (id: string, play: boolean) => void;
 }
@@ -60,6 +60,22 @@ if (!restored.queue.some((track) => track.id === restored.currentId)) {
 const current = restored.queue.find((track) => track.id === restored.currentId);
 if (current) restored.position = Math.max(current.start, Math.min(restored.position, current.end ?? Infinity));
 
+const insertAt = <T,>(items: T[], index: number, item: T) => [...items.slice(0, index), item, ...items.slice(index)];
+let lastNotice = { id: "", undo: false };
+// 알림이 쌓여 화면을 가리지 않게 플레이어 알림은 하나만 둔다. 연달아 담을 때는 문구만 바뀐다.
+const notify = (description: string, undo?: () => void) => {
+	const reuse = !undo && !lastNotice.undo && toaster.isVisible(lastNotice.id);
+	if (!reuse && lastNotice.id) toaster.dismiss(lastNotice.id);
+	const id = toaster.create({
+		type: "success",
+		description,
+		duration: undo ? 5000 : 2400,
+		...(reuse ? { id: lastNotice.id } : {}),
+		...(undo ? { action: { label: "되돌리기", onClick: undo } } : {}),
+	});
+	lastNotice = { id, undo: !!undo };
+};
+
 export const usePlayerStore = create<PlayerState>((set, get) => ({
 	...restored,
 	open: restored.open ?? restored.queue.length > 0,
@@ -68,10 +84,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 	revision: 0,
 	visited: restored.currentId ? [restored.currentId] : [],
 	back: [],
-	notice: "",
-	undoList: null,
 	add: (track, play = false) => {
 		if (!isQueueTrack(track)) return;
+		const added = !get().queue.some((item) => item.id === track.id);
 		set((state) => {
 			const exists = state.queue.some((item) => item.id === track.id);
 			const queue = [...state.queue];
@@ -80,11 +95,27 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 				queue.splice(play && index >= 0 ? index + 1 : queue.length, 0, track);
 			}
 			const choose = play || !state.currentId;
-			return { queue, open: true, notice: exists ? "대기열에 이미 담긴 영상이에요." : "대기열에 담았어요.",
+			return { queue, open: true,
 				...(choose ? { currentId: track.id, position: track.start, wantPlay: play, playing: false,
 					revision: state.revision + 1, visited: [...new Set([...state.visited, track.id])],
 					back: state.currentId && state.currentId !== track.id ? [...state.back, state.currentId] : state.back } : {}) };
 		});
+		if (added && !play) notify(`${track.title} 대기열에 담았어요.`);
+	},
+	addAll: (tracks, message) => {
+		set((state) => {
+			const queue = appendTracks(state.queue, tracks);
+			return { queue, open: true,
+				...(!state.currentId && queue.length ? { currentId: queue[0].id, position: queue[0].start, revision: state.revision + 1 } : {}) };
+		});
+		notify(message);
+	},
+	clear: () => {
+		const { queue, currentId, position, revision } = get();
+		if (!queue.length) return;
+		set({ queue: [], currentId: null, position: 0, playing: false, wantPlay: false, visited: [], back: [], revision: revision + 1 });
+		notify("대기열을 비웠어요.", () => set((state) => ({ queue: appendTracks(queue, state.queue),
+			...(!state.currentId ? { currentId, position, revision: state.revision + 1 } : {}) })));
 	},
 	select: (id) => {
 		const state = get();
@@ -111,7 +142,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 			next = state.queue[index + 1] ?? (state.repeat === "all" ? state.queue[0] : undefined);
 		}
 		if (next) get().select(next.id);
-		else set({ playing: false, wantPlay: false, notice: "대기열 재생이 끝났어요." });
+		else set({ playing: false, wantPlay: false });
 	},
 	previous: () => {
 		const state = get();
@@ -122,30 +153,50 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 			set({ back: state.back.slice(0, state.back.lastIndexOf(id)), visited: state.visited.filter((item) => item !== state.currentId) });
 		} else if (state.currentId) state.select(state.currentId);
 	},
-	remove: (id) => set((state) => {
-		const index = state.queue.findIndex((track) => track.id === id);
-		const queue = state.queue.filter((track) => track.id !== id);
-		const replacement = queue[Math.min(index, queue.length - 1)];
-		return { queue, visited: state.visited.filter((item) => item !== id), back: state.back.filter((item) => item !== id),
-			...(state.currentId === id ? { currentId: replacement?.id ?? null, position: replacement?.start ?? 0, wantPlay: false, playing: false, revision: state.revision + 1 } : {}) };
-	}),
+	remove: (id) => {
+		const { queue: before, position } = get();
+		const index = before.findIndex((track) => track.id === id);
+		const removed = before[index];
+		if (!removed) return;
+		set((state) => {
+			const queue = state.queue.filter((track) => track.id !== id);
+			const replacement = queue[Math.min(index, queue.length - 1)];
+			return { queue, visited: state.visited.filter((item) => item !== id), back: state.back.filter((item) => item !== id),
+				...(state.currentId === id ? { currentId: replacement?.id ?? null, position: replacement?.start ?? 0, wantPlay: false, playing: false, revision: state.revision + 1 } : {}) };
+		});
+		notify(`${removed.title} 대기열에서 뺐어요.`, () => set((state) => {
+			if (state.queue.some((track) => track.id === id)) return state;
+			return { queue: insertAt(state.queue, index, removed),
+				...(!state.currentId ? { currentId: id, position, revision: state.revision + 1 } : {}) };
+		}));
+	},
 	move: (id, offset) => set((state) => ({ queue: moveTrack(state.queue, id, offset) })),
 	show: () => set({ open: true }),
 	close: () => set({ open: false, playing: false, wantPlay: false }),
 	saveList: (name, id) => {
-		const clean = name.trim().slice(0, 80);
-		if (!clean) return null;
 		const state = get();
+		const clean = uniqueListName(name.trim().slice(0, 80), state.lists.filter((item) => item.id !== id).map((item) => item.name));
+		if (!clean) return null;
 		const list = { id: id ?? crypto.randomUUID(), name: clean, tracks: [...state.queue] };
-		set({ lists: id ? state.lists.map((item) => item.id === id ? list : item) : [...state.lists, list], notice: "목록을 저장했어요." });
+		const previous = state.lists.find((item) => item.id === id);
+		set({ lists: previous ? state.lists.map((item) => item.id === id ? list : item) : [...state.lists, list] });
+		if (previous) notify(`${clean} 목록을 지금 대기열로 바꿨어요.`, () => set(({ lists }) => ({ lists: lists.map((item) => item.id === id ? { ...item, tracks: previous.tracks } : item) })));
+		else notify(`${clean} 목록을 저장했어요.`);
 		return list.id;
 	},
 	renameList: (id, name) => {
-		const clean = name.trim().slice(0, 80);
-		if (clean) set((state) => ({ lists: state.lists.map((list) => list.id === id ? { ...list, name: clean } : list) }));
+		const { lists } = get();
+		const clean = uniqueListName(name.trim().slice(0, 80), lists.filter((list) => list.id !== id).map((list) => list.name));
+		if (clean) set({ lists: lists.map((list) => list.id === id ? { ...list, name: clean } : list) });
+		return clean || (lists.find((list) => list.id === id)?.name ?? "");
 	},
-	deleteList: (id) => set((state) => ({ undoList: state.lists.find((list) => list.id === id) ?? null, lists: state.lists.filter((list) => list.id !== id), notice: "저장 목록을 삭제했어요." })),
-	restoreList: () => set((state) => ({ lists: state.undoList ? [...state.lists, state.undoList] : state.lists, undoList: null, notice: "목록을 복원했어요." })),
+	deleteList: (id) => {
+		const index = get().lists.findIndex((list) => list.id === id);
+		const removed = get().lists[index];
+		if (!removed) return;
+		set((state) => ({ lists: state.lists.filter((list) => list.id !== id) }));
+		notify(`${removed.name} 목록을 삭제했어요.`, () => set((state) => ({ lists: insertAt(state.lists, index, removed) })));
+	},
 	editList: (id, trackId, offset) => set((state) => ({ lists: state.lists.map((list) => list.id === id ? { ...list,
 		tracks: offset === undefined ? list.tracks.filter((track) => track.id !== trackId) : moveTrack(list.tracks, trackId, offset) } : list) })),
 	useList: (id, play) => {
@@ -154,11 +205,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 		if (!list?.tracks.length) return;
 		if (play) set({ queue: [...list.tracks], currentId: list.tracks[0].id, position: list.tracks[0].start,
 			wantPlay: true, playing: false, open: true, revision: state.revision + 1, visited: [list.tracks[0].id], back: [] });
-		else {
-			const queue = appendTracks(state.queue, list.tracks);
-			set({ queue, open: true, notice: "목록을 대기열에 추가했어요.",
-				...(!state.currentId ? { currentId: queue[0].id, position: queue[0].start, revision: state.revision + 1 } : {}) });
-		}
+		else state.addAll(list.tracks, `${list.name} 목록을 대기열에 담았어요.`);
 	},
 }));
 

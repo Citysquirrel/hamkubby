@@ -364,6 +364,19 @@
 	background: none;
 	font-size: var(--kub-text-xs);
 }
+/* 목록에서는 태그와 장르를 한 색으로 두고, 가리키거나 펼친 곡에서만 원래 색을 보여준다. */
+#kub-music-room :is(.kub-song-main > .kub-tag, .kub-song-artist .kub-song-genre) {
+	transition:
+		background-color var(--kub-base),
+		color var(--kub-base);
+}
+#kub-music-room .kub-song:not([data-open="true"]) .kub-song-row:not(:hover, :focus-within) .kub-song-main > .kub-tag {
+	background: color-mix(in srgb, var(--kub-muted) 12%, transparent);
+	color: var(--kub-muted);
+}
+#kub-music-room .kub-song:not([data-open="true"]) .kub-song-row:not(:hover, :focus-within) .kub-song-genre {
+	color: var(--kub-muted);
+}
 #kub-music-room .kub-song-memo {
 	border-radius: 3px var(--kub-radius-control) var(--kub-radius-control);
 	background: color-mix(in srgb, var(--kub-brown) 10%, var(--kub-bg));

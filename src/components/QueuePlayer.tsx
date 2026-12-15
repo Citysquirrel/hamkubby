@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import YouTube from "react-youtube";
 import {
-	ArrowDown,
-	ArrowUp,
 	ChevronDown,
 	ChevronUp,
 	ExternalLink,
@@ -14,7 +12,6 @@ import {
 	MoreHorizontal,
 	Pause,
 	Play,
-	Plus,
 	Repeat,
 	Repeat1,
 	RotateCcw,
@@ -25,14 +22,30 @@ import {
 	VolumeX,
 	X,
 } from "lucide-react";
-import { formatPlaybackTime, type QueueTrack } from "../lib/player";
+import { formatPlaybackTime, playbackRange } from "../lib/player";
 import { formatDateToYYYYMMDD } from "../lib/date";
 import { useQueuePlayback } from "../hooks/useQueuePlayback";
-import type { usePlayerLayout } from "../hooks/usePlayerLayout";
+import type { ResizeEdge, usePlayerLayout } from "../hooks/usePlayerLayout";
 import { usePlayerStore } from "../store/usePlayerStore";
+import { PlayerLibrary } from "./PlayerLibrary";
 import { PlayerTimeline } from "./PlayerTimeline";
-import { isBoolean, readStoredValue, writeStoredValue } from "../lib/storage";
 import "./queue-player.css";
+
+const resizeLabels: Record<ResizeEdge, string> = {
+	left: "왼쪽 너비 조절",
+	right: "오른쪽 너비 조절",
+	top: "위쪽 높이 조절",
+	bottom: "아래쪽 높이 조절",
+	"bottom-left": "왼쪽 아래 크기 조절",
+	"bottom-right": "오른쪽 아래 크기 조절",
+};
+// 방향키로 조절할 때 손잡이를 바깥으로 미는 키
+const resizeGrowKey: Record<"left" | "right" | "top" | "bottom", string> = {
+	left: "ArrowLeft",
+	right: "ArrowRight",
+	top: "ArrowUp",
+	bottom: "ArrowDown",
+};
 
 const options = {
 	width: "100%",
@@ -130,73 +143,10 @@ function VolumeControl({
 	);
 }
 
-function TrackList({
-	tracks,
-	currentId,
-	onPlay,
-	onMove,
-	onRemove,
-}: {
-	tracks: QueueTrack[];
-	currentId?: string;
-	onPlay: (id: string) => void;
-	onMove: (id: string, offset: number) => void;
-	onRemove: (id: string) => void;
-}) {
-	return (
-		<ol className="kub-queue-tracks">
-			{tracks.map((track, index) => (
-				<li key={track.id} data-current={track.id === currentId}>
-					<button
-						className="kub-queue-track"
-						onClick={() => onPlay(track.id)}
-						aria-label={`${track.title} 재생`}
-						aria-current={track.id === currentId ? "true" : undefined}
-					>
-						<span className="kub-queue-number">{track.id === currentId ? <Play /> : index + 1}</span>
-						<span>
-							<strong>{track.title}</strong>
-							<small>
-								{track.artist} · {formatDateToYYYYMMDD(track.sungAt)}
-							</small>
-							<small>
-								{formatPlaybackTime(track.start)}–{track.end === null ? "종료 미등록" : formatPlaybackTime(track.end)}
-							</small>
-						</span>
-					</button>
-					<div className="kub-queue-row-actions">
-						<button aria-label={`${track.title} 위로`} disabled={index === 0} onClick={() => onMove(track.id, -1)}>
-							<ArrowUp />
-						</button>
-						<button
-							aria-label={`${track.title} 아래로`}
-							disabled={index === tracks.length - 1}
-							onClick={() => onMove(track.id, 1)}
-						>
-							<ArrowDown />
-						</button>
-						<button aria-label={`${track.title} 삭제`} onClick={() => onRemove(track.id)}>
-							<X />
-						</button>
-					</div>
-				</li>
-			))}
-		</ol>
-	);
-}
-
 export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof usePlayerLayout>; onClose: () => void }) {
 	const state = usePlayerStore();
 	const playback = useQueuePlayback(layout.mobile);
-	const [tab, setTab] = useState("queue");
-	const [name, setName] = useState("");
-	const [selectedList, setSelectedList] = useState("");
-	const [segmentOnly, setSegmentOnly] = useState(() =>
-		readStoredValue("songbook-player-segment-only", false, isBoolean),
-	);
-	useEffect(() => {
-		writeStoredValue("songbook-player-segment-only", segmentOnly);
-	}, [segmentOnly]);
+	const menuRef = useRef<HTMLDetailsElement>(null);
 	const track = state.queue.find((item) => item.id === state.currentId);
 	const showThumbnail = !layout.mobile && !!track && !state.playing && !state.wantPlay;
 	const togglePlayback = () => {
@@ -211,7 +161,9 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 			: playback.error
 				? "다시 재생"
 				: "재생";
-	const list = state.lists.find((item) => item.id === selectedList);
+	const { elapsed, total } = playbackRange(track, state.position, playback.duration);
+	// 조금이라도 들은 곡은 먼저 처음으로 돌아가고, 한 번 더 누르면 이전 곡으로 간다.
+	const restart = elapsed > 3;
 	const hasNext =
 		state.queue.length > 0 &&
 		(state.repeat === "all" ||
@@ -221,15 +173,21 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 	const repeatLabel = state.repeat === "off" ? "반복 끔" : state.repeat === "one" ? "한 곡 반복" : "전체 반복";
 	const cycleRepeat = () =>
 		usePlayerStore.setState({ repeat: state.repeat === "off" ? "all" : state.repeat === "all" ? "one" : "off" });
-	const resizeEdges = layout.mobile
+	const toggleShuffle = () =>
+		usePlayerStore.setState({ shuffle: !state.shuffle, visited: state.currentId ? [state.currentId] : [] });
+	// 작은 바에는 셔플·반복 버튼을 놓을 자리가 없어 설정에 둔다.
+	const miniBar = !layout.mobile && layout.compact && layout.dock !== "bottom";
+	const youtubeUrl = track && `https://www.youtube.com/watch?v=${track.videoId}&t=${Math.floor(state.position)}s`;
+	const resizeEdges = layout.mobile || (!track && !layout.compact)
 		? []
 		: layout.dock === "bottom"
 			? (["top"] as const)
 			: layout.compact
 				? []
 				: layout.dock === "floating"
-					? (["width", "top", "bottom", "corner"] as const)
-					: (["width", "top", "bottom"] as const);
+					? (["left", "right", "top", "bottom", "bottom-left", "bottom-right"] as const)
+					// 옆에 붙였을 때는 화면 안쪽 테두리로만 너비를 바꾼다.
+					: ([layout.dock === "left" ? "right" : "left", "top", "bottom"] as const);
 	useEffect(() => {
 		if (
 			state.open &&
@@ -241,6 +199,22 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 			layout.panelRef.current?.querySelector<HTMLButtonElement>(".kub-player-expand")?.focus({ preventScroll: true });
 		}
 	}, [state.open, layout.mobile, layout.dock, layout.compact, layout.panelRef]);
+
+	useEffect(() => {
+		const closeMenu = (event: Event) => {
+			const menu = menuRef.current;
+			if (menu?.open && !(event.target instanceof Node && menu.contains(event.target))) menu.open = false;
+		};
+		document.addEventListener("pointerdown", closeMenu, true);
+		document.addEventListener("focusin", closeMenu);
+		// 유튜브 영상을 누르면 이 페이지에는 창을 벗어난 것으로만 전달된다.
+		window.addEventListener("blur", closeMenu);
+		return () => {
+			document.removeEventListener("pointerdown", closeMenu, true);
+			document.removeEventListener("focusin", closeMenu);
+			window.removeEventListener("blur", closeMenu);
+		};
+	}, []);
 
 	return (
 		<>
@@ -259,6 +233,7 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 				data-moving={layout.moving}
 				data-compact={layout.compact}
 				data-list-above={layout.listAbove}
+				data-empty={!track}
 				hidden={!state.open}
 				aria-label="영상 플레이어"
 				onKeyDown={(event) => event.stopPropagation()}
@@ -277,93 +252,80 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 					{!layout.mobile && (
 						<VolumeControl value={state.volume} muted={state.muted} onMute={playback.mute} onChange={playback.volume} />
 					)}
-					<button
-						aria-label={layout.listOpen ? "목록 접기" : "목록 펼치기"}
-						title="재생 목록"
-						aria-expanded={layout.listOpen}
-						onClick={layout.toggleList}
-					>
-						<ListMusic />
-					</button>
-					<details
-						className="kub-player-menu"
-						onKeyDown={(event) => {
-							if (event.key === "Escape") {
-								event.preventDefault();
-								event.currentTarget.open = false;
-								event.currentTarget.querySelector("summary")?.focus();
-							}
-						}}
-					>
-						<summary aria-label="플레이어 설정" title="플레이어 설정">
-							<MoreHorizontal />
-						</summary>
-						<div className="kub-player-menu-content">
-							{!layout.mobile && (
-								<>
-									<label>
-										배치{" "}
-										<select
-											name="kub-player-dock"
-											aria-label="플레이어 배치"
-											value={layout.dock}
-											onChange={(event) => layout.place(event.target.value)}
-										>
-											<option value="floating">떠 있기</option>
-											<option value="left">왼쪽</option>
-											<option value="right">오른쪽</option>
-											<option value="bottom">하단</option>
-										</select>
-									</label>
-									<button onClick={layout.reset}>
-										<RotateCcw />
-										크기/위치 초기화
-									</button>
-								</>
-							)}
-							<button
-								aria-pressed={segmentOnly && track?.end != null}
-								disabled={track?.end == null}
-								onClick={() => setSegmentOnly(!segmentOnly)}
-							>
-								재생바: {segmentOnly && track?.end != null ? "노래 구간만 보기" : "전체 영상 보기"}
-							</button>
-							<button
-								aria-pressed={state.shuffle}
-								onClick={() =>
-									usePlayerStore.setState({
-										shuffle: !state.shuffle,
-										visited: state.currentId ? [state.currentId] : [],
-									})
+					{!layout.mobile && layout.compact && (
+						<button
+							className="kub-tip"
+							aria-label={layout.listOpen ? "대기열 접기" : "대기열 펼치기"}
+							aria-expanded={layout.listOpen}
+							onClick={layout.toggleList}
+						>
+							<ListMusic />
+						</button>
+					)}
+					{layout.mobile ? (
+						youtubeUrl && (
+							<a className="kub-player-youtube" href={youtubeUrl} target="_blank" rel="noopener noreferrer" aria-label="YouTube에서 열기">
+								<ExternalLink aria-hidden="true" />
+							</a>
+						)
+					) : (
+						<details
+							ref={menuRef}
+							className="kub-player-menu"
+							onKeyDown={(event) => {
+								if (event.key === "Escape") {
+									event.preventDefault();
+									event.currentTarget.open = false;
+									event.currentTarget.querySelector("summary")?.focus();
 								}
-							>
-								<Shuffle />
-								셔플 {state.shuffle ? "켬" : "끔"}
-							</button>
-							<button
-								aria-label={`반복 재생: ${repeatLabel}`}
-								aria-pressed={state.repeat !== "off"}
-								onClick={cycleRepeat}
-							>
-								{state.repeat === "one" ? <Repeat1 /> : <Repeat />}
-								{repeatLabel}
-							</button>
-							{track && (
-								<a
-									href={`https://www.youtube.com/watch?v=${track.videoId}&t=${Math.floor(state.position)}s`}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									YouTube에서 열기 <ExternalLink />
-								</a>
-							)}
-							{track && <small>{playback.status}</small>}
-						</div>
-					</details>
+							}}
+						>
+							<summary className="kub-tip" aria-label="플레이어 설정">
+								<MoreHorizontal />
+							</summary>
+							<div className="kub-player-menu-content">
+								<label>
+									배치{" "}
+									<select
+										name="kub-player-dock"
+										aria-label="플레이어 배치"
+										value={layout.dock}
+										onChange={(event) => layout.place(event.target.value)}
+									>
+										<option value="floating">떠 있기</option>
+										<option value="left">왼쪽</option>
+										<option value="right">오른쪽</option>
+										<option value="bottom">하단</option>
+									</select>
+								</label>
+								<button onClick={layout.reset}>
+									<RotateCcw />
+									크기/위치 초기화
+								</button>
+								{miniBar && (
+									<>
+										<button aria-pressed={state.shuffle} onClick={toggleShuffle}>
+											<Shuffle />
+											셔플 {state.shuffle ? "켬" : "끔"}
+										</button>
+										<button aria-label={`반복 재생: ${repeatLabel}`} aria-pressed={state.repeat !== "off"} onClick={cycleRepeat}>
+											{state.repeat === "one" ? <Repeat1 /> : <Repeat />}
+											{repeatLabel}
+										</button>
+									</>
+								)}
+								{youtubeUrl && (
+									<a href={youtubeUrl} target="_blank" rel="noopener noreferrer">
+										<ExternalLink aria-hidden="true" />
+										YouTube에서 열기
+									</a>
+								)}
+							</div>
+						</details>
+					)}
 					<button
-						className="kub-player-expand"
+						className="kub-player-expand kub-tip"
 						aria-label={layout.compact ? "플레이어 펼치기" : layout.mobile ? "플레이어 접기" : "플레이어 최소화"}
-						title={layout.compact ? "펼치기" : "접기"}
 						aria-expanded={!layout.compact}
 						onClick={() => {
 							if (layout.dock === "bottom") layout.place(layout.mobile ? "expanded" : "floating");
@@ -382,7 +344,7 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 							<Minimize2 />
 						)}
 					</button>
-					<button aria-label="플레이어 닫기" title="닫기" onClick={onClose}>
+					<button className="kub-tip" aria-label="플레이어 닫기" onClick={onClose}>
 						<X />
 					</button>
 				</header>
@@ -436,19 +398,31 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 							onPointerDown={(event) => {
 								if (!layout.compact) layout.begin(event);
 							}}
-							title={track ? `${track.title} · ${track.artist}` : "쿠비 플레이어"}
+							title={track && `${track.title} · ${track.artist}`}
 						>
 							<strong>{track?.title ?? "아직 담긴 노래가 없어요"}</strong>
-							{track && (
+							{track ? (
 								<small>
-									{track.artist} · {formatDateToYYYYMMDD(track.sungAt)}
+									{layout.compact &&
+										(playback.hint ? (
+											<span className="kub-now-hint">{playback.hint}</span>
+										) : (
+											<span className="kub-now-time">
+												{formatPlaybackTime(elapsed)} / {total}
+											</span>
+										))}
+									<span className="kub-now-artist">
+										{track.artist} · {formatDateToYYYYMMDD(track.sungAt)}
+									</span>
 								</small>
+							) : (
+								<small>곡 옆의 + 를 누르면 담겨요</small>
 							)}
-							<p role="status">{track ? playback.status : "노래 상세에서 + 버튼으로 대기열에 담을 수 있어요."}</p>
-							{layout.mobile && track && (
-								<p className="kub-player-note">화면을 잠그거나 다른 앱으로 이동하면 일시정지돼요.</p>
+							{track && !layout.compact && (
+								<p className="kub-player-hint" role="status">
+									{playback.hint}
+								</p>
 							)}
-
 							{playback.error && (
 								<p role="alert">
 									{playback.error} <button onClick={() => track && state.select(track.id)}>다시 시도</button>
@@ -469,18 +443,24 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 								duration={playback.duration}
 								position={state.position}
 								ready={playback.ready}
-								segmentOnly={segmentOnly}
-								onToggleSegment={() => setSegmentOnly(!segmentOnly)}
 								onSeek={playback.seek}
 							/>
 							<div className="kub-player-buttons">
-								<button aria-label="이전 곡" disabled={!track} onClick={state.previous}>
+								<button className="kub-tip" data-control="shuffle" aria-label={state.shuffle ? "셔플 켬" : "셔플 끔"} aria-pressed={state.shuffle} onClick={toggleShuffle}>
+									<Shuffle />
+								</button>
+								<button
+									className="kub-tip"
+									data-control="previous"
+									aria-label={restart ? "처음부터 다시 듣기" : "이전 곡"}
+									disabled={!track}
+									onClick={() => (restart && track ? playback.seek(track.start) : state.previous())}
+								>
 									<SkipBack />
 								</button>
 								<button
-									className="kub-player-play"
+									className="kub-player-play kub-tip"
 									aria-label={playLabel}
-									title={playLabel}
 									aria-busy={playback.loading}
 									disabled={!track || !playback.ready || (playback.loading && !state.wantPlay)}
 									onClick={togglePlayback}
@@ -493,182 +473,21 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 										<Play />
 									)}
 								</button>
-								<button aria-label="다음 곡" disabled={!hasNext} onClick={() => state.next()}>
+								<button className="kub-tip" data-control="next" aria-label="다음 곡" disabled={!hasNext} onClick={() => state.next()}>
 									<SkipForward />
 								</button>
-								<button
-									aria-label="셔플"
-									aria-pressed={state.shuffle}
-									onClick={() =>
-										usePlayerStore.setState({
-											shuffle: !state.shuffle,
-											visited: state.currentId ? [state.currentId] : [],
-										})
-									}
-								>
-									<Shuffle />
-								</button>
-								<button
-									aria-label={`반복 재생: ${repeatLabel}`}
-									title={repeatLabel}
-									aria-pressed={state.repeat !== "off"}
-									onClick={cycleRepeat}
-								>
+								<button className="kub-tip" data-control="repeat" aria-label={repeatLabel} aria-pressed={state.repeat !== "off"} onClick={cycleRepeat}>
 									{state.repeat === "one" ? <Repeat1 /> : <Repeat />}
 								</button>
 							</div>
 						</div>
 					</div>
-					<div className="kub-player-library" data-player-no-drag hidden={!layout.listOpen}>
-						<div className="kub-player-tabs" role="group" aria-label="재생 목록 보기">
-							<button aria-pressed={tab === "queue"} onClick={() => setTab("queue")}>
-								현재 대기열 <span>{state.queue.length}</span>
-							</button>
-							<button aria-pressed={tab === "lists"} onClick={() => setTab("lists")}>
-								저장 목록 <span>{state.lists.length}</span>
-							</button>
-						</div>
-						<p className="kub-player-storage">목록은 이 브라우저에 저장돼요.</p>
-						{tab === "queue" ? (
-							<>
-								<form
-									className="kub-player-save"
-									onSubmit={(event) => {
-										event.preventDefault();
-										const id = state.saveList(name);
-										if (id) {
-											setName("");
-											setSelectedList(id);
-										}
-									}}
-								>
-									<input
-										name="kub-player-list-name"
-										autoComplete="off"
-										aria-label="새 저장 목록 이름"
-										placeholder="목록 이름"
-										maxLength={80}
-										value={name}
-										onChange={(event) => setName(event.target.value)}
-									/>
-									<button disabled={!name.trim()} type="submit">
-										<Plus />
-										목록 저장
-									</button>
-								</form>
-								{state.lists.length > 0 && (
-									<div className="kub-player-save">
-										<select
-											name="kub-player-list-overwrite"
-											aria-label="덮어쓸 저장 목록"
-											value={selectedList}
-											onChange={(event) => setSelectedList(event.target.value)}
-										>
-											<option value="">기존 목록 선택</option>
-											{state.lists.map((item) => (
-												<option key={item.id} value={item.id}>
-													{item.name}
-												</option>
-											))}
-										</select>
-										<button disabled={!list} onClick={() => list && state.saveList(list.name, list.id)}>
-											대기열로 덮어쓰기
-										</button>
-									</div>
-								)}
-								<TrackList
-									tracks={state.queue}
-									currentId={state.currentId ?? undefined}
-									onPlay={state.select}
-									onMove={state.move}
-									onRemove={state.remove}
-								/>
-								{!state.queue.length && <p className="kub-player-empty">+ 담기로 듣고 싶은 노래를 모아보세요.</p>}
-							</>
-						) : (
-							<>
-								<select
-									name="kub-player-list"
-									className="kub-player-list-select"
-									aria-label="저장 목록 선택"
-									value={selectedList}
-									onChange={(event) => setSelectedList(event.target.value)}
-								>
-									<option value="">목록 선택</option>
-									{state.lists.map((item) => (
-										<option key={item.id} value={item.id}>
-											{item.name} ({item.tracks.length})
-										</option>
-									))}
-								</select>
-								{list ? (
-									<>
-										<div className="kub-player-list-actions">
-											<button
-												disabled={!list.tracks.length}
-												onClick={() => {
-													state.useList(list.id, true);
-													setTab("queue");
-												}}
-											>
-												<Play />
-												목록 재생
-											</button>
-											<button disabled={!list.tracks.length} onClick={() => state.useList(list.id, false)}>
-												<Plus />
-												대기열에 추가
-											</button>
-											<button
-												onClick={() => {
-													state.deleteList(list.id);
-													setSelectedList("");
-												}}
-											>
-												목록 삭제
-											</button>
-										</div>
-										<form
-											key={list.id}
-											className="kub-player-save"
-											onSubmit={(event) => {
-												event.preventDefault();
-												const data = new FormData(event.currentTarget);
-												state.renameList(list.id, String(data.get("listName") ?? ""));
-											}}
-										>
-											<input
-												name="listName"
-												aria-label="저장 목록 이름 변경"
-												defaultValue={list.name}
-												maxLength={80}
-												required
-											/>
-											<button type="submit">이름 변경</button>
-										</form>
-										<TrackList
-											tracks={list.tracks}
-											onPlay={(id) => {
-												state.useList(list.id, true);
-												state.select(id);
-												setTab("queue");
-											}}
-											onMove={(id, offset) => state.editList(list.id, id, offset)}
-											onRemove={(id) => state.editList(list.id, id)}
-										/>
-									</>
-								) : (
-									<p className="kub-player-empty">현재 대기열에서 목록을 저장하거나, 저장된 목록을 선택해 주세요.</p>
-								)}
-							</>
-						)}
-						{state.undoList && (
-							<button className="kub-player-undo" onClick={state.restoreList}>
-								‘{state.undoList.name}’ 삭제 실행 취소
-							</button>
-						)}
-						<p className="kub-player-notice" role="status">
-							{state.notice}
-						</p>
+					<div
+						className="kub-player-library"
+						data-player-no-drag
+						hidden={layout.compact && (layout.mobile || !layout.listOpen)}
+					>
+						<PlayerLibrary />
 					</div>
 				</div>
 				{resizeEdges.map((edge) => (
@@ -677,17 +496,8 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 						className="kub-player-resize"
 						data-edge={edge}
 						role="separator"
-						aria-label={
-							edge === "width"
-								? "너비 조절"
-								: edge === "corner"
-									? "너비와 높이 조절"
-									: edge === "top"
-										? "위쪽 높이 조절"
-										: "아래쪽 높이 조절"
-						}
-						title="드래그 또는 방향키로 크기 조절"
-						aria-orientation={edge === "width" || edge === "corner" ? "vertical" : "horizontal"}
+						aria-label={resizeLabels[edge]}
+						aria-orientation={edge === "top" || edge === "bottom" ? "horizontal" : "vertical"}
 						tabIndex={0}
 						onPointerDown={(event) => layout.begin(event, edge)}
 						onKeyDown={(event) => {
@@ -695,16 +505,15 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 							const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
 							if (
 								(!horizontal && !vertical) ||
-								(edge === "width" && !horizontal) ||
+								((edge === "left" || edge === "right") && !horizontal) ||
 								((edge === "top" || edge === "bottom") && !vertical)
 							)
 								return;
 							event.preventDefault();
-							const targetEdge = edge === "corner" ? (horizontal ? "width" : "bottom") : edge;
-							const grow =
-								targetEdge === "width"
-									? event.key === (layout.dock === "right" ? "ArrowLeft" : "ArrowRight")
-									: event.key === (targetEdge === "top" ? "ArrowUp" : "ArrowDown");
+							const targetEdge = edge === "bottom-left" || edge === "bottom-right"
+								? (horizontal ? (edge === "bottom-left" ? "left" : "right") : "bottom")
+								: edge;
+							const grow = event.key === resizeGrowKey[targetEdge];
 							layout.resizeBy(targetEdge, grow ? 20 : -20);
 						}}
 					/>

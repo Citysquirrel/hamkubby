@@ -9,15 +9,18 @@ import {
 	addedKind,
 	coverNote,
 	createSeed,
+	featuredSize,
 	filterAndSortSongs,
 	findCovers,
 	findStarredMemo,
 	formatSungDate,
+	getFeaturedSeed,
 	groupBroadcasts,
 	isCoverKeyword,
 	mergeNoteMatches,
 	pickFeaturedSongs,
 	registeredKind,
+	renewFeaturedSeed,
 	songKey,
 	starredPriority,
 } from "../../lib/songbook";
@@ -54,11 +57,8 @@ const sorts: { value: SortType; label: string }[] = [
 	{ value: "shuffle", label: "섞어 보기" },
 ];
 const defaultSort: SortType = "title-asc";
-const featuredSize = 5;
 const previewSize = 5;
 const narrowScreen = "(max-width: 680px)";
-// 접속하는 동안 다른 탭에 다녀와도 같은 추천을 보여준다.
-let featuredSeed = createSeed();
 
 const toggleValue = (values: string[], value: string) =>
 	values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
@@ -79,7 +79,7 @@ export default function SongBookV2() {
 	const [cover, setCover] = useState(false);
 	const [sort, setSort] = useState<SortType>(defaultSort);
 	const [shuffleSeed, setShuffleSeed] = useState(createSeed);
-	const [pickSeed, setPickSeed] = useState(featuredSeed);
+	const [pickSeed, setPickSeed] = useState(getFeaturedSeed);
 	const [browseAll, setBrowseAll] = useState(false);
 	const [openRow, setOpenRow] = useState<string | null>(null);
 	const [copied, setCopied] = useState<string | null>(null);
@@ -111,7 +111,12 @@ export default function SongBookV2() {
 			: data;
 		return filterAndSortSongs(
 			songs,
-			{ kind: kinds, genre: genre ? [genre] : [], history: history ? [history] : [], covers: cover ? covers : undefined },
+			{
+				kind: kinds,
+				genre: genre ? [genre] : [],
+				history: history ? [history] : [],
+				covers: cover ? covers : undefined,
+			},
 			sort,
 			Boolean(keyword),
 			shuffleSeed,
@@ -199,8 +204,7 @@ export default function SongBookV2() {
 		listRef.current?.scrollIntoView({ block: "start" });
 	};
 	const reshuffleFeatured = () => {
-		featuredSeed = createSeed();
-		setPickSeed(featuredSeed);
+		setPickSeed(renewFeaturedSeed());
 		setFlowerTurns((value) => value + 1);
 	};
 	const toggleRow = (row: string) => {
@@ -258,13 +262,7 @@ export default function SongBookV2() {
 		};
 	};
 	const chip = (label: string, pressed: boolean, onClick: () => void, count?: number, className = "") => (
-		<button
-			key={label}
-			type="button"
-			className={`kub-song-chip ${className}`}
-			aria-pressed={pressed}
-			onClick={onClick}
-		>
+		<button key={label} type="button" className={`kub-song-chip ${className}`} aria-pressed={pressed} onClick={onClick}>
 			{label}
 			{count !== undefined && hasLoaded && <small>{count.toLocaleString()}</small>}
 		</button>
@@ -421,7 +419,7 @@ export default function SongBookV2() {
 								</h2>
 								<button type="button" onClick={reshuffleFeatured}>
 									<RotateCcw aria-hidden="true" />
-									다시 섞기
+									추천 섞기
 								</button>
 							</header>
 							<ul className="kub-list">

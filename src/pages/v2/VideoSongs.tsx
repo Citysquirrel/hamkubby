@@ -14,7 +14,6 @@ export function VideoSongs({
 	videoTitle: string;
 }) {
 	const [open, setOpen] = useState(false);
-	const [notice, setNotice] = useState("");
 	const [portalContainer, setPortalContainer] = useState<{ current: HTMLElement } | null>(null);
 	const queue = usePlayerStore((state) => state.queue);
 	const add = usePlayerStore((state) => state.add);
@@ -39,10 +38,7 @@ export function VideoSongs({
 				open={open}
 				lazyMount
 				unmountOnExit
-				onOpenChange={({ open: next }) => {
-					setOpen(next);
-					setNotice("");
-				}}
+				onOpenChange={({ open: next }) => setOpen(next)}
 				closeOnInteractOutside
 				closeOnEscape
 				positioning={{
@@ -119,7 +115,6 @@ export function VideoSongs({
 													onClick={() => {
 														if (added) remove(track.id);
 														else add(track);
-														setNotice(`${track.title} ${added ? "대기열에서 제외했어요." : "대기열에 담았어요."}`);
 													}}
 												>
 													{added ? (
@@ -135,9 +130,7 @@ export function VideoSongs({
 										);
 									})}
 								</ul>
-								<p className="kub-video-songs-notice" role="status">
-									{notice || "곡을 누르면 바로 재생 | ↗ 새 탭 열기 | + 대기열 담기"}
-								</p>
+								<p className="kub-video-songs-notice">곡을 누르면 바로 재생 | ↗ 새 탭 열기 | + 대기열 담기</p>
 							</Popover.Content>
 						</Popover.Positioner>
 					</Portal>

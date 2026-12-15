@@ -56,7 +56,7 @@ export function moveTrack(tracks: QueueTrack[], id: string, offset: number): Que
 	const target = index + offset;
 	if (index < 0 || target < 0 || target >= tracks.length) return tracks;
 	const next = [...tracks];
-	[next[index], next[target]] = [next[target], next[index]];
+	next.splice(target, 0, ...next.splice(index, 1));
 	return next;
 }
 
@@ -66,4 +66,34 @@ export function formatPlaybackTime(seconds: number): string {
 	const minutes = Math.floor(value / 60) % 60;
 	const time = `${hours > 0 ? String(minutes).padStart(2, "0") : minutes}:${String(value % 60).padStart(2, "0")}`;
 	return hours > 0 ? `${hours}:${time}` : time;
+}
+
+export const defaultListName = "내 대기열";
+
+// 같은 이름의 저장 목록이 있으면 뒤에 2, 3…을 붙인다.
+export function uniqueListName(name: string, taken: string[]) {
+	const names = new Set(taken);
+	if (!names.has(name)) return name;
+	let number = 2;
+	while (names.has(`${name} ${number}`)) number++;
+	return `${name} ${number}`;
+}
+
+// 이보다 긴 범위는 노래 한 곡이 아니라 다시보기 같은 긴 영상으로 본다.
+const songLengthLimit = 10 * 60;
+
+export function playbackRange(track: QueueTrack | undefined, position: number, duration: number) {
+	const start = track?.start ?? 0;
+	// 끝 시간이 없는 기록은 원본 영상의 끝까지를 범위로 쓴다.
+	const end = Math.min(track?.end ?? Infinity, duration || track?.end || start);
+	const span = Math.max(0, end - start);
+	// 끝 시간이 없는데 범위가 길면 남은 영상 길이를 노래 길이처럼 보이지 않게 한다.
+	const unknownEnd = track?.end === null && span > songLengthLimit;
+	return {
+		start,
+		end,
+		span,
+		elapsed: Math.max(0, Math.min(position, end) - start),
+		total: unknownEnd ? "끝 미등록" : span ? formatPlaybackTime(span) : "--:--",
+	};
 }

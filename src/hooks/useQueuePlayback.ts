@@ -24,6 +24,9 @@ interface PlayerApi {
 	removeEventListener: (event: string, listener: () => void) => void;
 }
 
+const startHint = "재생 버튼을 눌러 시작해 주세요.";
+const resumeHint = "화면을 벗어나 멈췄어요. 재생을 눌러 이어보세요.";
+
 export function useQueuePlayback(mobile: boolean) {
 	const currentId = usePlayerStore((state) => state.currentId);
 	const revision = usePlayerStore((state) => state.revision);
@@ -36,7 +39,8 @@ export function useQueuePlayback(mobile: boolean) {
 	});
 	const [ready, setReady] = useState(false);
 	const [loading, setLoading] = useState(false);
-	const [status, setStatus] = useState("영상을 준비하고 있어요.");
+	// 직접 눌러야 이어지는 상황에만 안내한다. 재생 중·일시정지는 버튼 모양으로 알 수 있다.
+	const [hint, setHint] = useState("");
 	const [error, setError] = useState("");
 	const [duration, setDuration] = useState(0);
 	const [longPlay, setLongPlay] = useState(false);
@@ -54,7 +58,7 @@ export function useQueuePlayback(mobile: boolean) {
 	const blocked = useRef(() => {
 		setLoading(false);
 		usePlayerStore.setState({ playing: false, wantPlay: false });
-		setStatus("재생 버튼을 눌러 시작해 주세요.");
+		setHint(startHint);
 	});
 
 	const savePosition = () => {
@@ -68,12 +72,12 @@ export function useQueuePlayback(mobile: boolean) {
 		}
 		persistPlayerState();
 	};
-	const pause = (message = "일시정지") => {
+	const pause = (message = "") => {
 		savePosition();
 		playerRef.current?.pauseVideo();
 		previousTime.current = null;
 		setLoading(false);
-		setStatus(message);
+		setHint(message);
 		usePlayerStore.setState({ playing: false, wantPlay: false });
 	};
 
@@ -104,7 +108,7 @@ export function useQueuePlayback(mobile: boolean) {
 			if (document.visibilityState === "visible" && (event.data === 2 || event.data === 5)) suspended.current = false;
 			setLoading(false);
 			usePlayerStore.setState({ playing: false, wantPlay: false });
-			setStatus("재생 버튼을 눌러 이어보세요.");
+			setHint(resumeHint);
 			return;
 		}
 		setLoading(event.data === -1 || event.data === 3);
@@ -113,16 +117,13 @@ export function useQueuePlayback(mobile: boolean) {
 			started.current = true;
 			ended.current = false;
 			setError("");
-			setStatus("재생 중");
+			setHint("");
 			usePlayerStore.setState({ playing: true, wantPlay: true });
 		} else {
 			usePlayerStore.setState({ playing: false });
 			previousTime.current = null;
-			if (event.data === -1) setStatus("영상을 준비하고 있어요.");
-			if (event.data === 2) { setStatus("일시정지"); usePlayerStore.setState({ wantPlay: false }); }
-			if (event.data === 3) setStatus("불러오는 중");
-			if (event.data === 5) setStatus("재생 버튼을 눌러 시작해 주세요.");
-			if (event.data === 0) { setStatus("재생 종료"); finish(); }
+			if (event.data === 2) usePlayerStore.setState({ wantPlay: false });
+			if (event.data === 0) finish();
 		}
 	};
 	const onError: YouTubeProps["onError"] = (event) => {
@@ -133,7 +134,7 @@ export function useQueuePlayback(mobile: boolean) {
 			150: "외부 사이트 재생이 허용되지 않은 영상이에요.", 153: "YouTube가 재생 환경을 확인하지 못했어요. YouTube에서 열어 주세요.",
 		};
 		setError(messages[event.data] ?? "재생 중 문제가 생겼어요. 다시 시도해 주세요.");
-		setStatus("재생 불가");
+		setHint("");
 		usePlayerStore.setState({ playing: false, wantPlay: false });
 	};
 
@@ -165,7 +166,7 @@ export function useQueuePlayback(mobile: boolean) {
 			setLoading(false);
 			usePlayerStore.setState({ playing: false, wantPlay: false });
 		}
-		setStatus(suspended.current ? "재생 버튼을 눌러 이어보세요." : state.wantPlay ? "불러오는 중" : "영상을 준비하고 있어요.");
+		setHint(suspended.current ? resumeHint : "");
 	}, [ready, currentId, revision]);
 
 	useEffect(() => {
@@ -211,7 +212,7 @@ export function useQueuePlayback(mobile: boolean) {
 			const state = usePlayerStore.getState();
 			if (mobileRef.current && (state.playing || state.wantPlay)) {
 				suspended.current = true;
-				pause("재생 버튼을 눌러 이어보세요.");
+				pause(resumeHint);
 			}
 		};
 		const restore = () => {
@@ -228,13 +229,13 @@ export function useQueuePlayback(mobile: boolean) {
 				if (actual === 0) ended.current = true;
 				setLoading(false);
 				usePlayerStore.setState({ playing: false, wantPlay: false });
-				setStatus("재생 버튼을 눌러 이어보세요.");
+				setHint(resumeHint);
 			} else {
 				const actual = player.getPlayerState();
 				const active = actual === 1;
 				setLoading(actual === 3);
 				usePlayerStore.setState({ playing: active, wantPlay: active || actual === 3 });
-				setStatus(active ? "재생 중" : actual === 3 ? "불러오는 중" : "재생 버튼을 눌러 이어보세요.");
+				setHint("");
 				if (actual === 0) ended.current = true;
 			}
 		};
@@ -279,7 +280,7 @@ export function useQueuePlayback(mobile: boolean) {
 				state.select(state.currentId);
 			} else {
 				setLoading(true);
-				setStatus("불러오는 중");
+				setHint("");
 				usePlayerStore.setState({ wantPlay: true });
 				player.playVideo();
 			}
@@ -309,5 +310,5 @@ export function useQueuePlayback(mobile: boolean) {
 			volume(state.volume === 0 ? 20 : state.volume);
 		} else { playerRef.current?.mute(); usePlayerStore.setState({ muted: true }); }
 	};
-	return { onReady, onStateChange, onError, ready, loading: !!currentId && !error && (!ready || loading), status, error, duration, longPlay, dismissLongPlay: () => setLongPlay(false), toggle, seek, volume, mute };
+	return { onReady, onStateChange, onError, ready, loading: !!currentId && !error && (!ready || loading), hint, error, duration, longPlay, dismissLongPlay: () => setLongPlay(false), toggle, seek, volume, mute };
 }

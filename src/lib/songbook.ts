@@ -199,6 +199,12 @@ export function pickFeaturedSongs(data: Song[], size: number, seed: number, now 
 
 export const createSeed = () => Math.floor(Math.random() * 2 ** 32);
 
+export const featuredSize = 5;
+// 접속하는 동안 다른 탭에 다녀와도, 플레이어에서 담을 때도 같은 추천을 쓴다.
+let featuredSeed = createSeed();
+export const getFeaturedSeed = () => featuredSeed;
+export const renewFeaturedSeed = () => (featuredSeed = createSeed());
+
 // 같은 seed와 key에는 늘 같은 값(0~1)을 줘서, 목록을 다시 불러와도 섞인 순서가 유지된다.
 function seededRandom(seed: number, key: string): number {
 	let hash = seed ^ 2166136261;

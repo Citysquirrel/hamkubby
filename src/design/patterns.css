@@ -237,6 +237,19 @@
 
 /* 알림(토스트). body에 그려지므로 사이트 화면이 열려 있을 때만 적용하고, OBS 화면은 Chakra 기본 모양을 유지한다.
    위치는 Chakra가 --x, --y, --scale 변수로 계산하므로 변수만 조정한다. */
+/* 다른 요소를 비켜 가는 자리는 useToastPlacement가 이 변수로 정한다. 라이브러리가 위치를 인라인으로 넣어 !important가 필요하다. */
+:root:has(#kub-music-room) {
+	--kub-toast-right: 0px;
+	--kub-toast-bottom: 0px;
+	--kub-toast-move: 0s;
+}
+:root:has(#kub-music-room) [data-scope="toast"][data-part="group"] {
+	inset-inline-end: max(env(safe-area-inset-right, 0px) + 1rem, var(--kub-toast-right)) !important;
+	bottom: max(env(safe-area-inset-bottom, 0px), 1rem, var(--kub-toast-bottom)) !important;
+	transition:
+		inset-inline-end var(--kub-toast-move) var(--kub-ease-out),
+		bottom var(--kub-toast-move) var(--kub-ease-out);
+}
 :root:has(#kub-music-room) .kub-toast {
 	--scale: 1;
 	--kub-toast-accent: var(--kub-action);
@@ -306,6 +319,22 @@
 :root:has(#kub-music-room) .kub-toast [data-part="title"] {
 	font-weight: 700;
 }
+:root:has(#kub-music-room) .kub-toast [data-part="action-trigger"] {
+	height: auto;
+	margin-left: auto;
+	padding: 6px 10px;
+	border: 0;
+	border-radius: var(--kub-radius-control);
+	background: transparent;
+	color: var(--kub-selected-ink);
+	font-size: var(--kub-text-sm);
+	font-weight: 700;
+	cursor: pointer;
+}
+:root:has(#kub-music-room) .kub-toast [data-part="action-trigger"]:hover {
+	background: var(--kub-hover-bg);
+	color: var(--kub-hover-ink);
+}
 :root:has(#kub-music-room) .kub-toast [data-part="close-trigger"] {
 	top: 50%;
 	inset-inline-end: 8px;
@@ -329,5 +358,8 @@
 	:root:has(#kub-music-room) .kub-toast[data-state="closed"] {
 		animation: none;
 		transition: opacity 200ms ease-out;
+	}
+	:root:has(#kub-music-room) [data-scope="toast"][data-part="group"] {
+		transition: none;
 	}
 }

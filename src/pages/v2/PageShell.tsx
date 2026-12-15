@@ -12,6 +12,7 @@ import { GoToTop } from "./GoToTop";
 import { NavigationLoading } from "./LoadingState";
 import { QueuePlayer } from "../../components/QueuePlayer";
 import { usePlayerLayout } from "../../hooks/usePlayerLayout";
+import { useToastPlacement } from "../../hooks/useToastPlacement";
 import { usePlayerStore } from "../../store/usePlayerStore";
 import { ListMusic, MousePointer2 } from "lucide-react";
 import "./songbook.css";
@@ -77,7 +78,9 @@ export function PageShell({
 	const playerOpen = usePlayerStore((state) => state.open);
 	const playerActive = usePlayerStore((state) => state.playing || state.wantPlay);
 	const showPlayer = usePlayerStore((state) => state.show);
-	const playerLayout = usePlayerLayout(playerOpen, playerActive);
+	const playerEmpty = usePlayerStore((state) => !state.queue.length);
+	const playerLayout = usePlayerLayout(playerOpen, playerActive, playerEmpty);
+	useToastPlacement();
 	const closePlayer = () => {
 		const current = usePlayerStore.getState();
 		if (
@@ -93,8 +96,8 @@ export function PageShell({
 			<BackgroundEffects />
 			<NavigationLoading />
 			<GoToTop
-				rightOffset={Number(playerLayout.contentStyle.paddingRight) || 0}
-				bottomOffset={Number(playerLayout.contentStyle.paddingBottom) || 0}
+				rightOffset={playerLayout.cornerOffset.right}
+				bottomOffset={playerLayout.cornerOffset.bottom}
 				disabled={playerOpen && playerLayout.mobile}
 			/>
 			<div style={playerLayout.contentStyle}>
