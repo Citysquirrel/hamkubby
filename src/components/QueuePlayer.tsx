@@ -29,6 +29,7 @@ import type { ResizeEdge, usePlayerLayout } from "../hooks/usePlayerLayout";
 import { usePlayerStore } from "../store/usePlayerStore";
 import { PlayerLibrary } from "./PlayerLibrary";
 import { PlayerTimeline } from "./PlayerTimeline";
+import { VideoImage } from "../pages/v2/VideoImage";
 import "./queue-player.css";
 
 const resizeLabels: Record<ResizeEdge, string> = {
@@ -389,7 +390,7 @@ export function QueuePlayer({ layout, onClose }: { layout: ReturnType<typeof use
 									disabled={!playback.ready || playback.loading}
 									onClick={togglePlayback}
 								>
-									<img src={`https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`} alt="" draggable={false} />
+									<VideoImage key={track.videoId} src={`https://i.ytimg.com/vi/${track.videoId}/sddefault.jpg`} size="sddefault" />
 								</button>
 							)}
 						</div>
