@@ -120,7 +120,11 @@ export function MusicStaff() {
 		>
 			<g stroke="currentColor" opacity=".26">
 				{staffLines.map((y) => (
-					<path key={y} transform={`translate(0 ${y})`} d="M0 32.7C40 35.5 78 37 116 37C230 37 315 23 429 23C454 23 478 23.6 500 24.7" />
+					<path
+						key={y}
+						transform={`translate(0 ${y})`}
+						d="M0 32.7C40 35.5 78 37 116 37C230 37 315 23 429 23C454 23 478 23.6 500 24.7"
+					/>
 				))}
 			</g>
 			<g fill="currentColor" opacity=".5">
@@ -147,11 +151,7 @@ export function BackgroundEffects() {
 	return (
 		<div className="kub-background-effects" aria-hidden="true">
 			<div className="kub-frost-mist" />
-			<div className="kub-frost-flowers">
-				{flowerOffsets.map((offset, index) => (
-					<FrostFlower key={index} variant="rounded" offset={offset} />
-				))}
-			</div>
 		</div>
 	);
 }
+
