@@ -819,25 +819,62 @@
 	z-index: 0;
 	color: light-dark(#6d9e91, #75c2b0);
 }
-/* 히어로 portrait를 구도 전체로 옅게 깐다. 화면 위쪽 가운데에 두고, 위쪽 외의 가장자리는 그림 중심에서 퍼지는 타원으로
-   사라지게 해 임의로 자른 그림의 경계가 보이지 않게 한다. 라이트는 분홍으로 물들이고 다크는 원래 색을 쓴다.
+/* 히어로 portrait를 구도 전체로 옅게 깐다. 그림 가운데를 화면 높이의 --kub-led-y에 맞추고, 네 가장자리를 모두 흐려
+   임의로 자른 그림의 경계가 보이지 않게 한다. 라이트는 파스텔로 보정하고 다크는 원래 색을 쓴다(둘 다 전광판 색조).
 	! 시험 적용. 배경이나 기타 장식들을 어떤식으로, 어떤것을 배치할지 논의 필요.	
 */
+/* 배경 그림을 LED 전광판처럼 점 격자로 보여 준다. 점과 틈을 화면 기준으로 깔고, 그림은 Motifs.tsx의 LedPortrait가
+   같은 칸마다 한 색으로 줄여 그린다. 조절값은 tokens.css의 --kub-led-*. */
+#kub-music-room .kub-portrait-led {
+	--kub-led-dot: calc(var(--kub-led-pitch) - var(--kub-led-gap));
+	position: absolute;
+	inset: 0;
+	mask-image:
+		linear-gradient(to right, #000 var(--kub-led-dot), transparent 0),
+		linear-gradient(to bottom, #000 var(--kub-led-dot), transparent 0);
+	mask-size: var(--kub-led-pitch) var(--kub-led-pitch);
+	mask-composite: intersect;
+}
 #kub-music-room .kub-portrait-echo {
 	position: absolute;
 	top: 0;
-	left: 50%;
-	translate: -50% 0;
-	width: min(100vw, 1900px);
-	height: auto;
-	opacity: 0.3;
-	filter: grayscale(1) sepia(0.55) hue-rotate(295deg) saturate(1.6) blur(2px);
-	mask-image: radial-gradient(ellipse 58% 72% at 50% 36%, #000 34%, transparent 86%);
+	opacity: var(--kub-led-opacity);
+	/* 그림이 화면 위에서 떨어져 있어도 윗변이 직선으로 보이지 않게 위쪽도 흐린다. */
+	mask-image:
+		radial-gradient(ellipse 58% 72% at 50% 36%, #000 34%, transparent 86%),
+		linear-gradient(to bottom, transparent, #000 24%);
+	mask-composite: intersect;
 	user-select: none;
 }
+#kub-music-room .kub-portrait-echo > canvas {
+	display: block;
+	width: 100%;
+	image-rendering: pixelated;
+	filter: var(--kub-led-filter);
+}
+/* 전광판 색조: 그림의 밝기는 두고 색만 청록→분홍으로 살짝 물들인다. */
+#kub-music-room .kub-portrait-echo::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(115deg, var(--kub-led-tone-from) 15%, var(--kub-led-tone-to) 85%);
+	mix-blend-mode: color;
+	opacity: var(--kub-led-tone);
+}
+#kub-music-room .kub-portrait-led[data-grid="off"] {
+	mask-image: none;
+}
+#kub-music-room .kub-portrait-led[data-grid="off"] canvas {
+	image-rendering: auto;
+}
 #kub-music-room[data-theme="dark"] .kub-portrait-echo {
-	opacity: 0.17;
-	filter: blur(2px);
+	opacity: var(--kub-led-opacity-dark);
+}
+#kub-music-room[data-theme="dark"] .kub-portrait-echo > canvas {
+	filter: var(--kub-led-filter-dark);
+}
+#kub-music-room[data-theme="dark"] .kub-portrait-echo::after {
+	opacity: var(--kub-led-tone-dark);
 }
 #kub-music-room .kub-frost-mist {
 	position: absolute;
@@ -1440,4 +1477,3 @@
 #kub-music-room button.kub-video-link:not(:disabled):hover {
 	background: var(--kub-hover-bg);
 }
-

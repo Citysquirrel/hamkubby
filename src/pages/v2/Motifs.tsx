@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 export function Horn({ tone = "light", className = "" }: { tone?: "light" | "dark"; className?: string }) {
 	return (
 		<span className={`kub-horn ${className}`} data-tone={tone} aria-hidden="true">
@@ -96,10 +98,94 @@ export function MusicStaff() {
 	);
 }
 
+// 상하좌우 이웃과의 차이를 키우는 3×3 샤프닝으로 윤곽을 또렷하게 한다(흐림 없이 콘서트 영상처럼 쨍하게).
+function sharpen(context: CanvasRenderingContext2D, amount: number) {
+	const { width, height } = context.canvas;
+	const pixels = context.getImageData(0, 0, width, height);
+	const source = pixels.data.slice();
+	const row = width * 4;
+	for (let y = 1; y < height - 1; y++) {
+		for (let x = 1; x < width - 1; x++) {
+			for (let channel = 0; channel < 3; channel++) {
+				const index = y * row + x * 4 + channel;
+				const center = source[index];
+				pixels.data[index] =
+					center +
+					amount *
+						(4 * center - source[index - 4] - source[index + 4] - source[index - row] - source[index + row]);
+			}
+		}
+	}
+	context.putImageData(pixels, 0, 0);
+}
+
+// 배경 그림을 LED 한 칸마다 한 가지 색으로 줄여 그리고, 칸 경계를 화면 기준 점 격자에 맞춘다.
+// 격자 켜기·칸 크기·최대 폭·세로 위치는 tokens.css의 --kub-led-grid, --kub-led-pitch, --kub-led-max-width, --kub-led-y를 읽는다.
+function LedPortrait({ src }: { src: string }) {
+	const ledRef = useRef<HTMLDivElement>(null);
+	const frameRef = useRef<HTMLDivElement>(null);
+	const canvasRef = useRef<HTMLCanvasElement>(null);
+	useEffect(() => {
+		const image = new Image();
+		let pending = 0;
+		let drawn = "";
+		const draw = () => {
+			const led = ledRef.current;
+			const frame = frameRef.current;
+			const canvas = canvasRef.current;
+			const context = canvas?.getContext("2d");
+			if (!led || !frame || !canvas || !context || !image.naturalWidth) return;
+			const style = getComputedStyle(canvas);
+			const grid = style.getPropertyValue("--kub-led-grid").trim() !== "off";
+			const ledPitch = grid ? parseFloat(style.getPropertyValue("--kub-led-pitch")) || 8 : 1;
+			const maxWidth = parseFloat(style.getPropertyValue("--kub-led-max-width")) || 1900;
+			const width = Math.min(window.innerWidth, maxWidth);
+			const columns = Math.ceil(width / ledPitch);
+			// 휴대폰 주소창처럼 높이만 바뀌면 다시 그리지 않고 위치만 옮긴다.
+			const sharpness = parseFloat(style.getPropertyValue("--kub-led-sharpen")) || 0;
+			const key = `${grid} ${ledPitch} ${columns} ${sharpness}`;
+			if (key !== drawn) {
+				drawn = key;
+				// 격자를 끄면 칸으로 줄이지 않고 화면 해상도까지 그려 매끈하게 보인다.
+				canvas.width = grid ? columns : Math.min(image.naturalWidth, Math.ceil(width * window.devicePixelRatio));
+				canvas.height = Math.ceil((canvas.width * image.naturalHeight) / image.naturalWidth);
+				context.imageSmoothingQuality = "high";
+				context.drawImage(image, 0, 0, canvas.width, canvas.height);
+				if (sharpness > 0) sharpen(context, sharpness);
+				frame.style.width = `${columns * ledPitch}px`;
+				led.dataset.grid = grid ? "on" : "off";
+			}
+			const height = grid ? canvas.height * ledPitch : (columns * image.naturalHeight) / image.naturalWidth;
+			const centerY = (parseFloat(style.getPropertyValue("--kub-led-y")) || 45) / 100;
+			frame.style.left = `${Math.round((window.innerWidth - columns * ledPitch) / 2 / ledPitch) * ledPitch}px`;
+			frame.style.top = `${Math.round((window.innerHeight * centerY - height / 2) / ledPitch) * ledPitch}px`;
+		};
+		const redraw = () => {
+			cancelAnimationFrame(pending);
+			pending = requestAnimationFrame(draw);
+		};
+		image.addEventListener("load", draw);
+		image.src = src;
+		window.addEventListener("resize", redraw);
+		return () => {
+			cancelAnimationFrame(pending);
+			image.removeEventListener("load", draw);
+			window.removeEventListener("resize", redraw);
+		};
+	}, [src]);
+	return (
+		<div ref={ledRef} className="kub-portrait-led">
+			<div ref={frameRef} className="kub-portrait-echo">
+				<canvas ref={canvasRef} />
+			</div>
+		</div>
+	);
+}
+
 export function BackgroundEffects({ portrait }: { portrait: string }) {
 	return (
 		<div className="kub-background-effects" aria-hidden="true">
-			<img className="kub-portrait-echo" src={portrait} alt="" decoding="async" />
+			<LedPortrait src={portrait} />
 			<div className="kub-frost-mist" />
 		</div>
 	);

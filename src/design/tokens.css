@@ -145,5 +145,25 @@
 	--kub-glass-line: light-dark(#ffffffa6, #ffffff1c);
 	--kub-glass-edge: inset 0 1px 0 light-dark(#ffffffd9, #ffffff17), 0 0 0 1px light-dark(#2c1e1c12, #0000004d);
 	--kub-glass-blur: blur(14px) saturate(1.6);
-}
 
+	/* 배경 portrait LED 점 격자. 간격·최대 폭을 바꾸면 새로고침해야 그림 칸이 다시 맞는다.
+	   pitch: 점 간격(칸 크기, 정수 px. 배율 1.25 화면에서도 고르려면 4의 배수), gap: 점 사이 틈,
+	   opacity: 라이트·다크 진하기, filter: 라이트·다크 그림 보정(none이면 원본 그대로), sharpen: 윤곽 선명도(0이면 끔, 1 안팎까지),
+	   tone: 전광판 색조. 왼쪽 위 from → 오른쪽 아래 to 색으로 그림을 물들이는 정도(0이면 끔), max-width: 그림의 최대 폭,
+	   grid: 점 격자와 칸 모자이크 켜기(on)·끄기(off). 끄면 pitch·gap은 쓰지 않고 그림을 매끈하게 그린다.
+	   y: 그림 가운데의 세로 위치(화면 높이 기준 %. 50%가 정중앙, 작을수록 위). 그림마다 비율이 달라도 가운데를 맞춘다. */
+	--kub-led-grid: off;
+	--kub-led-pitch: 6px;
+	--kub-led-gap: 1px;
+	--kub-led-opacity: 0.5;
+	--kub-led-opacity-dark: 0.28;
+	--kub-led-filter: contrast(1.12) saturate(1.45) brightness(1.06);
+	--kub-led-filter-dark: contrast(1.2) saturate(1.35);
+	--kub-led-sharpen: 0.6;
+	--kub-led-tone-from: var(--kub-green);
+	--kub-led-tone-to: var(--kub-pink);
+	--kub-led-tone: 0.3;
+	--kub-led-tone-dark: 0.35;
+	--kub-led-max-width: 1900px;
+	--kub-led-y: 45%;
+}
