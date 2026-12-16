@@ -427,8 +427,7 @@
 #kub-music-room :is(.kub-brand-icon, mark) {
 	color: var(--kub-on-sage);
 }
-#kub-music-room
-	:is(.kub-brand small, .kub-caption, .kub-number, .kub-video-link small, .kub-footer) {
+#kub-music-room :is(.kub-brand small, .kub-caption, .kub-number, .kub-video-link small, .kub-footer) {
 	font-size: var(--kub-text-sm);
 }
 #kub-music-room .kub-source-note {
@@ -820,6 +819,26 @@
 	z-index: 0;
 	color: light-dark(#6d9e91, #75c2b0);
 }
+/* 히어로 portrait를 구도 전체로 옅게 깐다. 화면 위쪽 가운데에 두고, 위쪽 외의 가장자리는 그림 중심에서 퍼지는 타원으로
+   사라지게 해 임의로 자른 그림의 경계가 보이지 않게 한다. 라이트는 분홍으로 물들이고 다크는 원래 색을 쓴다.
+	! 시험 적용. 배경이나 기타 장식들을 어떤식으로, 어떤것을 배치할지 논의 필요.	
+*/
+#kub-music-room .kub-portrait-echo {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	translate: -50% 0;
+	width: min(100vw, 1900px);
+	height: auto;
+	opacity: 0.3;
+	filter: grayscale(1) sepia(0.55) hue-rotate(295deg) saturate(1.6) blur(2px);
+	mask-image: radial-gradient(ellipse 58% 72% at 50% 36%, #000 34%, transparent 86%);
+	user-select: none;
+}
+#kub-music-room[data-theme="dark"] .kub-portrait-echo {
+	opacity: 0.17;
+	filter: blur(2px);
+}
 #kub-music-room .kub-frost-mist {
 	position: absolute;
 	inset: 0;
@@ -838,92 +857,6 @@
 }
 #kub-music-room .kub-goblin-flame > path:first-child {
 	animation: kub-flame-breathe 3.6s ease-in-out infinite alternate;
-}
-#kub-music-room .kub-frost-flowers {
-	position: absolute;
-	inset: 0;
-}
-#kub-music-room .kub-frost-flowers svg {
-	position: absolute;
-	width: 54px;
-	height: 54px;
-	opacity: 0.13;
-	animation: kub-flower-drift 18s ease-in-out infinite alternate;
-}
-#kub-music-room .kub-frost-flowers svg:nth-child(1) {
-	left: 5%;
-	top: 51%;
-	rotate: -35deg;
-}
-#kub-music-room .kub-frost-flowers svg:nth-child(2) {
-	right: 18%;
-	top: 8%;
-	width: 36px;
-	height: 36px;
-	rotate: 55deg;
-	animation-delay: -7s;
-	animation-duration: 23s;
-	animation-direction: alternate-reverse;
-}
-#kub-music-room .kub-frost-flowers svg:nth-child(3) {
-	right: 2%;
-	top: 60%;
-	width: 64px;
-	height: 64px;
-	opacity: 0.1;
-	rotate: -65deg;
-	animation-delay: -12s;
-	animation-duration: 21s;
-}
-#kub-music-room .kub-frost-flowers svg:nth-child(4) {
-	left: 18%;
-	bottom: 7%;
-	width: 40px;
-	height: 40px;
-	rotate: 32deg;
-	animation-delay: -5s;
-	animation-duration: 25s;
-	animation-direction: alternate-reverse;
-}
-#kub-music-room .kub-frost-flowers svg:nth-child(5) {
-	left: 2%;
-	top: 14%;
-	width: 44px;
-	height: 44px;
-	color: var(--kub-pink);
-	opacity: 0.1;
-	rotate: -18deg;
-	animation-delay: -16s;
-	animation-duration: 27s;
-}
-@keyframes kub-flower-drift {
-	from {
-		transform: translate(0, 6px) rotate(-24deg);
-	}
-	to {
-		transform: translate(7px, -18px) rotate(24deg);
-	}
-}
-@media (max-width: 620px) {
-	#kub-music-room .kub-frost-flowers svg:nth-child(2),
-	#kub-music-room .kub-frost-flowers svg:nth-child(5) {
-		display: none;
-	}
-	#kub-music-room .kub-frost-flowers svg:nth-child(1) {
-		left: 1%;
-		top: 53%;
-		width: 42px;
-		height: 42px;
-	}
-	#kub-music-room .kub-frost-flowers svg:nth-child(3) {
-		right: 1%;
-		top: 72%;
-		width: 48px;
-		height: 48px;
-	}
-	#kub-music-room .kub-frost-flowers svg:nth-child(4) {
-		left: 8%;
-	}
 }
 @keyframes kub-mist-breathe {
 	from {
@@ -1507,3 +1440,4 @@
 #kub-music-room button.kub-video-link:not(:disabled):hover {
 	background: var(--kub-hover-bg);
 }
+

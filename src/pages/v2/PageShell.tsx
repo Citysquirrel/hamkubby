@@ -93,7 +93,7 @@ export function PageShell({
 
 	return (
 		<div id="kub-music-room" data-theme={colorMode} data-effects={effects} data-mobile-device={isMobileDevice}>
-			<BackgroundEffects />
+			<BackgroundEffects portrait={portrait} />
 			<NavigationLoading />
 			<GoToTop
 				rightOffset={playerLayout.cornerOffset.right}
