@@ -19,8 +19,8 @@ export const v2Routes: RouteObject[] = [
 				lazy: async () => ({ Component: (await import("./pages/v2/SongBook")).default }),
 			},
 			{ path: "videos", lazy: async () => ({ Component: (await import("./pages/v2/Videos")).default }) },
-			{ path: "recap", lazy: async () => ({ Component: (await import("./pages/v2/Recap")).default }) },
 		],
 	},
 	{ path: "/v2/*", element: <V2Redirect /> },
 ];
+

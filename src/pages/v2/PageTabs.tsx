@@ -39,7 +39,6 @@ export function PageTabs() {
 					</time>
 				)}
 			</NavLink>
-			<NavLink to="/recap">리캡</NavLink>
 			<a
 				className="kub-original-link"
 				aria-label="원본 노래책 열기"
@@ -49,7 +48,9 @@ export function PageTabs() {
 			>
 				<img src="/images/spreadsheet.svg" alt="" />
 				<span className="kub-original-label">원본 노래책 열기</span>
-				<span className="kub-original-mobile-label" aria-hidden="true">원본</span>
+				<span className="kub-original-mobile-label" aria-hidden="true">
+					원본
+				</span>
 				<ArrowUpRight size={16} aria-hidden="true" />
 			</a>
 		</nav>

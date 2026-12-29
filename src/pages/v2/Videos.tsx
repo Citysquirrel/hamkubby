@@ -494,9 +494,7 @@ export default function Videos() {
 						>
 							{sortSelect}
 						</Pagination>
-						<div className="kub-video-grid">
-							{data.items.map(renderCard)}
-						</div>
+						<div className="kub-video-grid">{data.items.map(renderCard)}</div>
 						<Pagination {...pagination} position="하단" />
 					</>
 				) : (
